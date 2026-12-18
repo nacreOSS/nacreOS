@@ -8,7 +8,7 @@ unsafe extern "C" {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn strlen(str: *const i8) -> usize {
+pub unsafe extern "C" fn strlen(str: *const c_char) -> usize {
     let mut len = 0;
     while unsafe { *str.add(len) } != 0 {
         len += 1;
@@ -17,7 +17,7 @@ pub unsafe extern "C" fn strlen(str: *const i8) -> usize {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn strnlen(str: *const i8, max: usize) -> usize {
+pub unsafe extern "C" fn strnlen(str: *const c_char, max: usize) -> usize {
     let mut len = 0;
     while unsafe { *str.add(len) } != 0 {
         len += 1;
@@ -29,7 +29,7 @@ pub unsafe extern "C" fn strnlen(str: *const i8, max: usize) -> usize {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn strcmp(left: *const i8, right: *const i8) -> i32 {
+pub unsafe extern "C" fn strcmp(left: *const c_char, right: *const c_char) -> i32 {
     let mut index = 0;
     loop {
         let (left_byte, right_byte) = unsafe { (*left.add(index) as u8, *right.add(index) as u8) };
@@ -44,7 +44,7 @@ pub unsafe extern "C" fn strcmp(left: *const i8, right: *const i8) -> i32 {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn strncmp(left: *const i8, right: *const i8, count: usize) -> i32 {
+pub unsafe extern "C" fn strncmp(left: *const c_char, right: *const c_char, count: usize) -> i32 {
     let mut index = 0;
     while index < count {
         let (left_byte, right_byte) = unsafe { (*left.add(index) as u8, *right.add(index) as u8) };
@@ -57,6 +57,19 @@ pub unsafe extern "C" fn strncmp(left: *const i8, right: *const i8, count: usize
         index += 1;
     }
     0
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn strcpy(dest: *mut c_char, src: *const c_char) -> *mut c_char {
+    let mut index = 0;
+    loop {
+        let ch = unsafe { *src.add(index) };
+        unsafe { *dest.add(index) = ch };
+        if ch == 0 {
+            return dest;
+        }
+        index += 1;
+    }
 }
 
 #[unsafe(no_mangle)]

@@ -1,9 +1,11 @@
 #include "file.h"
 #include "config.h"
+#include "fat/fat16.h"
 #include "kernel.h"
 #include "memory/heap/kheap.h"
 #include "memory/memory.h"
 #include "status.h"
+#include "terminal/terminal.h"
 
 struct filesystem *filesystems[NACREOS_MAX_FILESYSTEMS];
 struct file_descriptor *file_descriptor[NACREOS_MAX_FILE_DESCRIPTORS];
@@ -22,17 +24,17 @@ void fs_insert_filesystem(struct filesystem *filesystem) {
   struct filesystem **fs;
   fs = fs_get_free_filesystem();
   if (!fs) {
-    // print("Problem inserting filesystem");
+    terminal_error_message("Problem inserting filesystem");
 
     while (1) {
-    } // TODO : implement system panic
+    }
   }
 
   *fs = filesystem;
 }
 
 static void fs_static_load() {
-  // load the kernel builtin filesystems like the FAT16
+  fs_insert_filesystem(fat16_init());
 }
 
 void fs_load() {

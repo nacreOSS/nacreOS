@@ -7,6 +7,7 @@ int test_pathparser(void);
 int test_heap(void);
 int test_kheap(void);
 int test_disk(void);
+int test_file(void);
 int test_streamer(void);
 int test_paging(void);
 int test_status(void);

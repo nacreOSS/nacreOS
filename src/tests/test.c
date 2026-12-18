@@ -70,6 +70,7 @@ WRAP(pathparser)
 WRAP(heap)
 WRAP(kheap)
 WRAP(disk)
+WRAP(file)
 WRAP(streamer)
 WRAP(paging)
 WRAP(status)
@@ -83,6 +84,7 @@ int test_all(void) {
   test_heap_impl();
   test_kheap_impl();
   test_disk_impl();
+  test_file_impl();
   test_streamer_impl();
   test_paging_impl();
   test_status_impl();

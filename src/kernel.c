@@ -1,5 +1,6 @@
 #include "kernel.h"
 #include "disk/disk.h"
+#include "fs/file.h"
 #include "idt/idt.h"
 #include "memory/heap/kheap.h"
 #include "memory/paging/paging.h"
@@ -16,6 +17,10 @@ void kernel_main() {
   // initialize the kheap
   terminal_status_message("Initilaizing KHeap.");
   kheap_init();
+
+  // initialize the fs
+  terminal_status_message("Initilaizing FS.");
+  fs_init();
 
   // initialize the disks
   terminal_status_message("Initilaizing Disks.");
