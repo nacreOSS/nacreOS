@@ -8,8 +8,7 @@
 
 static int pp_validate_path(const char *filename, size_t len) {
   return filename && len >= 3 && len <= NACREOS_MAX_PATH &&
-         isdigit(filename[0]) &&
-         memcmp(&filename[1], ":/", 2) == 0;
+         isdigit(filename[0]) && memcmp(&filename[1], ":/", 2) == 0;
 }
 
 static int pp_get_drive_by_path(const char **path, size_t len) {

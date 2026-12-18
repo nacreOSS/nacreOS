@@ -3,11 +3,15 @@
 
 #define NACREOS_DISK_TYPE_REAL 0
 
+#include "fs/file.h"
+
 typedef unsigned int NACREOS_DISK_TYPE;
 
 struct disk {
   NACREOS_DISK_TYPE type;
   int sector_size;
+
+  struct filesystem* filesystem;
 };
 
 struct disk *disk_get(int index);

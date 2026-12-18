@@ -1,8 +1,8 @@
 RUSTC ?= rustc
 RUST_TARGET ?= i686-unknown-linux-gnu
-FILES = ./build/kernel.asm.o ./build/kernel.o ./build/config.o ./build/status.o ./build/string/string.o ./build/terminal/terminal.o ./build/tests/test.o $(patsubst src/tests/test_%.c,build/tests/test_%.o,$(wildcard src/tests/test_*.c)) ./build/fs/pathparser.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o ./build/io/io.asm.o ./build/memory/heap/heap.o ./build/memory/heap/kheap.o ./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o ./build/disk/disk.o ./build/disk/streamer.o
+FILES = ./build/kernel.asm.o ./build/kernel.o ./build/config.o ./build/status.o ./build/string/string.o ./build/terminal/terminal.o ./build/tests/test.o $(patsubst src/tests/test_%.c,build/tests/test_%.o,$(wildcard src/tests/test_*.c)) ./build/fs/file.o ./build/fs/pathparser.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o ./build/io/io.asm.o ./build/memory/heap/heap.o ./build/memory/heap/kheap.o ./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o ./build/disk/disk.o ./build/disk/streamer.o
 INCLUDES = -I./src
-FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign-loops -fstrength-reduce -fomit-frame-pointer -finline-functions -Wno-unused-functions -fno-builtin -Werror -Wno-unused-label -Wno-cpp -Wno-unused-parameter -nostdlib -nostartfiles -nodefaultlibs -Wall -O0 -Iinc
+FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign-loops -fstrength-reduce -fomit-frame-pointer -finline-functions -Wno-unused-function -fno-builtin -Werror -Wno-unused-label -Wno-cpp -Wno-unused-parameter -nostdlib -nostartfiles -nodefaultlibs -Wall -O0 -Iinc
 .PHONY: build clean run
 
 ./bin/kernel.bin: $(FILES)
@@ -28,6 +28,9 @@ FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign
 ./build/fs/pathparser.o: ./src/fs/pathparser.c ./src/fs/pathparser.h
 	mkdir -p ./build/fs
 	i686-elf-gcc $(INCLUDES) $(FLAGS) -c ./src/fs/pathparser.c -o ./build/fs/pathparser.o
+./build/fs/file.o: ./src/fs/file.c ./src/fs/file.h
+	mkdir -p ./build/fs
+	i686-elf-gcc $(INCLUDES) $(FLAGS) -c ./src/fs/file.c -o ./build/fs/file.o  
 ./build/config.o: ./src/config.c ./src/config.h
 	mkdir -p ./build
 	i686-elf-gcc $(INCLUDES) $(FLAGS) -c ./src/config.c -o ./build/config.o
