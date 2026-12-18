@@ -8,7 +8,7 @@
 struct filesystem *filesystems[NACREOS_MAX_FILESYSTEMS];
 struct file_descriptor *file_descriptor[NACREOS_MAX_FILE_DESCRIPTORS];
 
-static struct filesystem **fd_get_free_filesystem() {
+static struct filesystem **fs_get_free_filesystem() {
   int i = 0;
   for (i = 0; i < NACREOS_MAX_FILESYSTEMS; i++) {
     if (filesystems[i] == 0) {
@@ -20,7 +20,7 @@ static struct filesystem **fd_get_free_filesystem() {
 
 void fs_insert_filesystem(struct filesystem *filesystem) {
   struct filesystem **fs;
-  fs = fd_get_free_filesystem();
+  fs = fs_get_free_filesystem();
   if (!fs) {
     // print("Problem inserting filesystem");
 
