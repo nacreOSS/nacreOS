@@ -5,10 +5,19 @@ GCC_COMMON_FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-lab
 
 RUSTC ?= rustc
 RUST_TARGET ?= i686-unknown-linux-gnu
+ABI_RLIB = ./build/abi/libnacreos_abi.rlib
+ABI_EXTERN = --extern nacreos_abi=$(ABI_RLIB)
 RUST_COMMON_FLAGS = --edition=2024 --crate-type lib --emit=obj --target $(RUST_TARGET) \
-	-C panic=abort -C overflow-checks=off -C relocation-model=static -C no-redzone=yes
+	-C panic=abort -C overflow-checks=off -C relocation-model=static -C no-redzone=yes \
+	-C debuginfo=2
 
 .PHONY: build clean run
+
+$(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
+	mkdir -p ./build/abi
+	$(RUSTC) --edition=2024 --crate-name nacreos_abi --crate-type rlib \
+		--target $(RUST_TARGET) -C panic=abort -C relocation-model=static \
+		-C no-redzone=yes -C debuginfo=2 -o $@ $<
 
 ./bin/kernel.bin: $(FILES)
 	mkdir -p ./bin ./build
@@ -30,10 +39,10 @@ RUST_COMMON_FLAGS = --edition=2024 --crate-type lib --emit=obj --target $(RUST_T
 ./build/tests/test_%.o: ./src/tests/test_%.c ./src/tests/test.h
 	mkdir -p ./build/tests
 	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c $< -o $@
-./build/fs/pathparser.o: ./src/fs/pathparser.c ./src/fs/pathparser.h
+./build/fs/pathparser.o: ./src/fs/pathparser.c ./src/fs/pathparser.h ./src/abi/types.h
 	mkdir -p ./build/fs
 	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/fs/pathparser.c -o ./build/fs/pathparser.o
-./build/fs/file.o: ./src/fs/file.c ./src/fs/file.h
+./build/fs/file.o: ./src/fs/file.c ./src/fs/file.h ./src/abi/types.h
 	mkdir -p ./build/fs
 	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/fs/file.c -o ./build/fs/file.o
 ./build/fs/fat/fat16.o: ./src/fs/fat/fat16.rs
@@ -77,12 +86,12 @@ RUST_COMMON_FLAGS = --edition=2024 --crate-type lib --emit=obj --target $(RUST_T
 ./build/memory/paging/paging.asm.o: ./src/memory/paging/paging.asm
 	mkdir -p ./build/memory/paging
 	nasm -f elf -g ./src/memory/paging/paging.asm -o ./build/memory/paging/paging.asm.o
-./build/disk/disk.o: ./src/disk/disk.c ./src/disk/disk.h ./src/config.h
+./build/disk/disk.o: ./src/disk/disk.c ./src/disk/disk.h ./src/config.h ./src/abi/types.h
 	mkdir -p ./build/disk
 	$(GCC) $(GCC_INCLUDES) -I./src/disk $(GCC_COMMON_FLAGS) -std=gnu99 -c ./src/disk/disk.c -o ./build/disk/disk.o
-./build/disk/streamer.o: ./src/disk/streamer.rs ./src/disk/streamer.h ./src/config.h ./src/status.h
+./build/disk/streamer.o: ./src/disk/streamer.rs ./src/disk/streamer.h ./src/config.h ./src/status.h $(ABI_RLIB)
 	mkdir -p ./build/disk
-	$(RUSTC) $(RUST_COMMON_FLAGS) -C debug-assertions=off -C opt-level=0 \
+	$(RUSTC) $(RUST_COMMON_FLAGS) $(ABI_EXTERN) -C debug-assertions=off -C opt-level=0 \
 		-o ./build/disk/streamer.o ./src/disk/streamer.rs
 
 clean:
@@ -90,6 +99,7 @@ clean:
 		./build/kernel.asm.o ./build/kernel.o ./build/config.o ./build/status.o ./build/terminal/terminal.o ./build/string/string.o ./build/kernelfull.o \
 		./build/idt/idt.asm.o ./build/idt/idt.o ./build/io/io.asm.o \
 		./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o \
+		$(ABI_RLIB) \
 		./build/memory/memory.o \
 		./build/memory/heap/heap.o ./build/memory/heap/kheap.o \
 		./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o \

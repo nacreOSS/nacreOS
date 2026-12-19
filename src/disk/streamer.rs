@@ -2,10 +2,11 @@
 
 use core::ffi::c_void;
 use core::ptr;
+use nacreos_abi::{Disk, DiskStream};
 
-struct DiskStream {
+struct DiskStreamState {
     position: u32,
-    disk: *mut c_void,
+    disk: *mut Disk,
     sector_buffer: *mut u8,
 }
 
@@ -13,14 +14,14 @@ struct DiskStream {
 unsafe extern "C" {
     static EINVARG_RS: i32;
     static NACREOS_SECTOR_SIZE_RS: u32;
-    fn disk_get(index: i32) -> *mut c_void;
-    fn disk_read_block(disk: *mut c_void, lba: u32, total: i32, buf: *mut c_void) -> i32;
+    fn disk_get(index: i32) -> *mut Disk;
+    fn disk_read_block(disk: *mut Disk, lba: u32, total: i32, buf: *mut c_void) -> i32;
     fn kzalloc(size: usize) -> *mut c_void;
     fn kfree(ptr: *mut c_void);
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn create_disk_stream(id: i32) -> *mut c_void {
+pub unsafe extern "C" fn create_disk_stream(id: i32) -> *mut DiskStream {
     let disk = unsafe { disk_get(id) };
     if disk.is_null() {
         return ptr::null_mut();
@@ -31,7 +32,8 @@ pub unsafe extern "C" fn create_disk_stream(id: i32) -> *mut c_void {
         return ptr::null_mut();
     }
 
-    let stream = unsafe { kzalloc(core::mem::size_of::<DiskStream>()) }.cast::<DiskStream>();
+    let stream = unsafe { kzalloc(core::mem::size_of::<DiskStreamState>()) }
+        .cast::<DiskStreamState>();
     if stream.is_null() {
         return ptr::null_mut();
     }
@@ -43,28 +45,28 @@ pub unsafe extern "C" fn create_disk_stream(id: i32) -> *mut c_void {
     }
 
     unsafe {
-        stream.write(DiskStream {
+        stream.write(DiskStreamState {
             position: 0,
             disk,
             sector_buffer,
         });
     }
-    stream.cast::<c_void>()
+    stream.cast::<DiskStream>()
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn seek_disk_stream(stream: *mut c_void, pos: i32) -> i32 {
+pub unsafe extern "C" fn seek_disk_stream(stream: *mut DiskStream, pos: i32) -> i32 {
     if stream.is_null() || pos < 0 {
         return unsafe { -EINVARG_RS };
     }
 
-    unsafe { (*stream.cast::<DiskStream>()).position = pos as u32 };
+    unsafe { (*stream.cast::<DiskStreamState>()).position = pos as u32 };
     0
 }
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn read_disk_stream(
-    stream: *mut c_void,
+    stream: *mut DiskStream,
     out: *mut c_void,
     total: i32,
 ) -> i32 {
@@ -76,7 +78,7 @@ pub unsafe extern "C" fn read_disk_stream(
     let mut output = out.cast::<u8>();
 
     while remaining > 0 {
-        let stream = stream.cast::<DiskStream>();
+        let stream = stream.cast::<DiskStreamState>();
         let (disk, position, sector_buffer) =
             unsafe { ((*stream).disk, (*stream).position, (*stream).sector_buffer) };
         let sector_size = unsafe { NACREOS_SECTOR_SIZE_RS };
@@ -122,11 +124,11 @@ pub unsafe extern "C" fn read_disk_stream(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn close_disk_stream(stream: *mut c_void) -> i32 {
+pub unsafe extern "C" fn close_disk_stream(stream: *mut DiskStream) -> i32 {
     if stream.is_null() {
         return unsafe { -EINVARG_RS };
     }
-    let stream = stream.cast::<DiskStream>();
+    let stream = stream.cast::<DiskStreamState>();
     unsafe {
         kfree((*stream).sector_buffer.cast::<c_void>());
         kfree(stream.cast::<c_void>());
