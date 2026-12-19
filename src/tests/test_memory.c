@@ -14,5 +14,9 @@ int test_memory_impl(void) {
   data[4] = 5;
   test_check("memory: memcmp", memcmp(data, expected, sizeof(data)) == 0 &&
                                memcmp(data, "abcde", sizeof(data)) != 0);
+  char copied[sizeof(data)];
+  test_check("memory: memcpy",
+             memcpy(copied, data, sizeof(data)) == copied &&
+                 memcmp(copied, expected, sizeof(copied)) == 0);
   return test_failure_count() != before;
 }

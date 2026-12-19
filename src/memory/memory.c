@@ -8,6 +8,15 @@ void *memset(void *ptr, int c, size_t size) {
   return ptr;
 }
 
+void *memcpy(void *dest, const void *src, size_t size) {
+  unsigned char *dest_bytes = dest;
+  const unsigned char *src_bytes = src;
+  for (size_t i = 0; i < size; i++)
+    dest_bytes[i] = src_bytes[i];
+
+  return dest;
+}
+
 int memcmp(const void *s1, const void *s2, int count) {
   const unsigned char *c1 = s1;
   const unsigned char *c2 = s2;

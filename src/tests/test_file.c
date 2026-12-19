@@ -23,7 +23,7 @@ int test_file_impl(void) {
   struct disk disk = {0};
 
   fs_init();
-  struct filesystem *fat16 = fs_resolve(&disk);
+  struct filesystem *fat16 = filesystems[0];
   test_check("file: FAT16 registered at init",
              fat16 != 0 && strcmp(fat16->name, "FAT16") == 0 &&
                  fat16->resolve != 0 && fat16->open != 0);
@@ -38,7 +38,7 @@ int test_file_impl(void) {
   test_check("file: resolve matching filesystem", fs_resolve(&disk) == &match);
 
   fs_init();
-  test_check("file: init registers FAT16", fs_resolve(&disk) == fat16);
+  test_check("file: init registers FAT16", filesystems[0] == fat16);
   test_check("file: fopen unsupported", fopen("/test.txt", FILE_MODE_READ) == -EIO);
   return test_failure_count() != before;
 }
