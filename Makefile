@@ -1,4 +1,6 @@
 GCC ?= i686-elf-gcc
+GDB ?= gdb
+QEMU ?= qemu-system-i386
 FILES = ./build/kernel.asm.o ./build/kernel.o ./build/config.o ./build/status.o ./build/string/string.o ./build/terminal/terminal.o ./build/tests/test.o $(patsubst src/tests/test_%.c,build/tests/test_%.o,$(wildcard src/tests/test_*.c)) ./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o ./build/io/io.asm.o ./build/memory/heap/heap.o ./build/memory/heap/kheap.o ./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o ./build/disk/disk.o ./build/disk/streamer.o
 GCC_INCLUDES = -I./src
 GCC_COMMON_FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign-loops -fstrength-reduce -fomit-frame-pointer -finline-functions -Wno-unused-function -fno-builtin -Werror -Wno-unused-label -Wno-cpp -Wno-unused-parameter -nostdlib -nostartfiles -nodefaultlibs -Wall -O0 -Iinc
@@ -11,7 +13,7 @@ RUST_COMMON_FLAGS = --edition=2024 --crate-type lib --emit=obj --target $(RUST_T
 	-C panic=abort -C overflow-checks=off -C relocation-model=static -C no-redzone=yes \
 	-C debuginfo=2
 
-.PHONY: build clean run
+.PHONY: build clean run run-debug
 
 $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 	mkdir -p ./build/abi
@@ -19,10 +21,17 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 		--target $(RUST_TARGET) -C panic=abort -C relocation-model=static \
 		-C no-redzone=yes -C debuginfo=2 -o $@ $<
 
-./bin/kernel.bin: $(FILES)
-	mkdir -p ./bin ./build
+./build/kernelfull.o: $(FILES)
+	mkdir -p ./build
 	i686-elf-ld -g -relocatable $(FILES) -o ./build/kernelfull.o
+./bin/kernel.bin: $(FILES) ./build/kernelfull.o
+	mkdir -p ./bin ./build
 	$(GCC) $(GCC_COMMON_FLAGS) -T ./src/linker.ld -o ./bin/kernel.bin -ffreestanding -O0 -nostdlib ./build/kernelfull.o
+./build/linker-debug.ld: ./src/linker.ld
+	mkdir -p ./build
+	sed '/OUTPUT_FORMAT(binary)/d' $< > $@
+./build/kernel-symbols.elf: ./build/kernelfull.o ./build/linker-debug.ld
+	$(GCC) $(GCC_COMMON_FLAGS) -T ./build/linker-debug.ld -o $@ -ffreestanding -O0 -nostdlib ./build/kernelfull.o
 ./bin/boot.bin: ./src/boot/boot.asm ./bin/kernel.bin
 	mkdir -p ./bin ./build
 	sectors=$$((($$(wc -c < ./bin/kernel.bin) + 511) / 512)); \
@@ -100,6 +109,7 @@ clean:
 		./build/idt/idt.asm.o ./build/idt/idt.o ./build/io/io.asm.o \
 		./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o \
 		$(ABI_RLIB) \
+		./build/kernel-symbols.elf ./build/linker-debug.ld \
 		./build/memory/memory.o \
 		./build/memory/heap/heap.o ./build/memory/heap/kheap.o \
 		./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o \
@@ -121,4 +131,11 @@ build: ./bin/boot.bin ./bin/kernel.bin
 	sudo umount /mnt/d
 
 run: build
-	qemu-system-x86_64 -drive file=./bin/os.bin,format=raw
+	$(QEMU) -drive file=./bin/os.bin,format=raw
+
+# Build if needed, then start QEMU paused with -S and attach GDB.
+run-debug: build ./build/kernel-symbols.elf
+	@$(QEMU) -drive file=./bin/os.bin,format=raw -S -gdb tcp::1234 -monitor none & \
+	qemu_pid=$$!; \
+	trap 'kill $$qemu_pid 2>/dev/null || true; wait $$qemu_pid 2>/dev/null || true' EXIT INT TERM; \
+	$(GDB) -q ./build/kernel-symbols.elf -ex 'target remote localhost:1234'

@@ -12,9 +12,10 @@ usage() {
 Usage: ./build.sh ACTION...
 
 Actions can be written as words or combined shortcuts:
-  c, clean   Remove generated files
-  b, build   Build the disk image
-  r, run     Build if needed, then start QEMU
+  c, clean      Remove generated files
+  b, build      Build the disk image
+  r, run        Build if needed, then start QEMU
+  d, run-debug  Build if needed, then start QEMU with -S
 
 Examples:
   ./build.sh cb       Clean, then build
@@ -33,7 +34,7 @@ for arg in "$@"; do
   clean | build | run)
     actions=("$arg")
     ;;
-  [cbr]*)
+  [cbrd]*)
     actions=()
     for ((i = 0; i < ${#arg}; i++)); do
       action="${arg:i:1}"
@@ -41,6 +42,7 @@ for arg in "$@"; do
       c) actions+=(clean) ;;
       b) actions+=(build) ;;
       r) actions+=(run) ;;
+      d) actions+=(run-debug) ;;
       *)
         echo "Unknown action: $action" >&2
         usage >&2; exit 2
@@ -60,6 +62,7 @@ for arg in "$@"; do
     clean) make clean ;;
     build) make build ;;
     run) make run ;;
+    run-debug) make run-debug ;;
     esac
   done
 done
