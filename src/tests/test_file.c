@@ -1,6 +1,6 @@
-#include "internal.h"
 #include "disk/disk.h"
 #include "fs/file.h"
+#include "internal.h"
 #include "status.h"
 #include "string/string.h"
 
@@ -28,7 +28,6 @@ int test_file_impl(void) {
              fat16 != 0 && strcmp(fat16->name, "FAT16") == 0 &&
                  fat16->resolve != 0 && fat16->open != 0);
 
-  // Replace the built-in entry so the test can exercise registration order.
   filesystems[0] = &no_match;
   fs_insert_filesystem(&no_match);
   test_check("file: resolve skips nonmatching filesystem",
@@ -39,6 +38,18 @@ int test_file_impl(void) {
 
   fs_init();
   test_check("file: init registers FAT16", filesystems[0] == fat16);
-  test_check("file: fopen unsupported", fopen("/test.txt", FILE_MODE_READ) == -EIO);
+  disk_search_and_init();
+
+  int fd = fopen("0:/hello.txt", "r");
+  char contents[64] = {0};
+  int read_count = fd > 0 ? fread(contents, 1, sizeof(contents) - 1, fd) : -EIO;
+
+  test_check("file: read and verify root hello.txt",
+             fd > 0 && read_count > 0 &&
+                 strncmp(contents, "Hello World from filesystem", 27) == 0);
+
+  if (fd > 0)
+    test_check("file: close hello.txt", fclose(fd) == 0);
+
   return test_failure_count() != before;
 }
