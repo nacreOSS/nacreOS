@@ -5,6 +5,8 @@
 #include "memory/memory.h"
 #include "status.h"
 #include "terminal/terminal.h"
+#include "disk/disk.h"
+#include "string/string.h"
 
 struct filesystem *filesystems[NACREOS_MAX_FILESYSTEMS];
 struct file_descriptor *file_descriptor[NACREOS_MAX_FILE_DESCRIPTORS];
@@ -81,4 +83,56 @@ struct filesystem *fs_resolve(struct disk *disk) {
   return fs;
 }
 
-int fopen(const char *filename, const char mode) { return -EIO; }
+int fopen(const char *filename, const char *mode) {
+  if (!filename || !mode || strcmp(mode, "r") != 0)
+    return -EINVARG;
+  struct path_root *root = pp_parse(filename, 0);
+  if (!root)
+    return -EBADPATH;
+  struct disk *disk = disk_get(root->drive_no);
+  if (!disk || !disk->filesystem || !disk->filesystem->open) {
+    pp_free(root);
+    return -EIO;
+  }
+  struct file_descriptor *desc = 0;
+  int res = file_new_descriptor(&desc);
+  if (res < 0) {
+    pp_free(root);
+    return res;
+  }
+  desc->filesystem = disk->filesystem;
+  desc->disk = disk;
+  desc->private = disk->filesystem->open(disk, root->first, FILE_MODE_READ);
+  pp_free(root);
+  if ((intptr_t)desc->private < 0) {
+    int error = (int)(intptr_t)desc->private;
+    file_descriptor[desc->index - 1] = 0;
+    kfree(desc);
+    return error;
+  }
+  return desc->index;
+}
+
+int fread(void *ptr, uint32_t size, uint32_t nmemb, int fd) {
+  struct file_descriptor *desc = file_get_descriptor(fd);
+  if (!desc || !ptr || !desc->filesystem->read)
+    return -EINVARG;
+  return desc->filesystem->read(desc->disk, desc->private, size, nmemb, ptr);
+}
+
+int fseek(int fd, uint32_t offset, FILE_SEEK_MODE mode) {
+  struct file_descriptor *desc = file_get_descriptor(fd);
+  if (!desc || !desc->filesystem->seek)
+    return -EINVARG;
+  return desc->filesystem->seek(desc->private, offset, mode);
+}
+
+int fclose(int fd) {
+  struct file_descriptor *desc = file_get_descriptor(fd);
+  if (!desc)
+    return -EINVARG;
+  int res = desc->filesystem->close ? desc->filesystem->close(desc->private) : 0;
+  file_descriptor[fd - 1] = 0;
+  kfree(desc);
+  return res;
+}

@@ -54,7 +54,7 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 ./build/fs/file.o: ./src/fs/file.c ./src/fs/file.h ./src/abi/types.h
 	mkdir -p ./build/fs
 	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/fs/file.c -o ./build/fs/file.o
-./build/fs/fat/fat16.o: ./src/fs/fat/fat16.rs ./src/fs/fat/fat16_types.rs $(ABI_RLIB)
+./build/fs/fat/fat16.o: ./src/fs/fat/fat16.rs ./src/fs/fat/fat16/path.rs ./src/fs/fat/fat16_types.rs $(ABI_RLIB)
 	mkdir -p ./build/fs/fat
 	$(RUSTC) $(RUST_COMMON_FLAGS) $(ABI_EXTERN) -C debug-assertions=off -C opt-level=0 \
 		-o ./build/fs/fat/fat16.o ./src/fs/fat/fat16.rs
