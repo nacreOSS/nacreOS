@@ -31,4 +31,5 @@ Requires the `i686-elf` toolchain in `../cross/bin`, NASM, QEMU, and Rust with t
 ```sh
 ./build.sh cb   # clean, then build
 ./build.sh cbr  # clean, build, then run
+./build.sh cbd  # clean, build, then run with gdb attached
 ```
