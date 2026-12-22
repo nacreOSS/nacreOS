@@ -42,11 +42,17 @@ pub struct Disk {
 pub type FsOpenFunction =
     Option<unsafe extern "C" fn(*mut Disk, *mut PathPart, FileMode) -> *mut c_void>;
 pub type FsResolveFunction = Option<unsafe extern "C" fn(*mut Disk) -> c_int>;
+pub type FsReadFunction = Option<unsafe extern "C" fn(*mut Disk, *mut c_void, u32, u32, *mut c_char) -> c_int>;
+pub type FsSeekFunction = Option<unsafe extern "C" fn(*mut c_void, u32, FileSeekMode) -> c_int>;
+pub type FsCloseFunction = Option<unsafe extern "C" fn(*mut c_void) -> c_int>;
 
 #[repr(C)]
 pub struct Filesystem {
     pub resolve: FsResolveFunction,
     pub open: FsOpenFunction,
+    pub read: FsReadFunction,
+    pub seek: FsSeekFunction,
+    pub close: FsCloseFunction,
     pub name: [c_char; 20],
 }
 

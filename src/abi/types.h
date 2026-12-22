@@ -1,5 +1,6 @@
 #ifndef NACREOS_ABI_TYPES_H
 #define NACREOS_ABI_TYPES_H
+#include <stdint.h>
 
 typedef unsigned int NACREOS_DISK_TYPE;
 #define NACREOS_DISK_TYPE_REAL 0
@@ -25,10 +26,18 @@ struct path_part {
 typedef void *(*FS_OPEN_FUNCTION)(struct disk *disk, struct path_part *path,
                                   FILE_MODE mode);
 typedef int (*FS_RESOLVE_FUNCTION)(struct disk *disk);
+typedef int (*FS_READ_FUNCTION)(struct disk *disk, void *private, uint32_t size,
+                                uint32_t nmemb, char *out);
+typedef int (*FS_SEEK_FUNCTION)(void *private, uint32_t offset,
+                                FILE_SEEK_MODE seek_mode);
+typedef int (*FS_CLOSE_FUNCTION)(void *private);
 
 struct filesystem {
   FS_RESOLVE_FUNCTION resolve;
   FS_OPEN_FUNCTION open;
+  FS_READ_FUNCTION read;
+  FS_SEEK_FUNCTION seek;
+  FS_CLOSE_FUNCTION close;
   char name[20];
 };
 
