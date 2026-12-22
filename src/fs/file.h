@@ -1,7 +1,7 @@
 #ifndef FILE_H
 #define FILE_H
 
-#include "pathparser.h"
+#include "abi/types.h"
 #include <stdint.h>
 
 struct filesystem *fs_resolve(struct disk *disk);
