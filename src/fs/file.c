@@ -1,12 +1,13 @@
 #include "file.h"
 #include "config.h"
+#include "disk/disk.h"
 #include "fat/fat16.h"
+#include "fs/pathparser.h"
 #include "memory/heap/kheap.h"
 #include "memory/memory.h"
 #include "status.h"
-#include "terminal/terminal.h"
-#include "disk/disk.h"
 #include "string/string.h"
+#include "terminal/terminal.h"
 
 struct filesystem *filesystems[NACREOS_MAX_FILESYSTEMS];
 struct file_descriptor *file_descriptor[NACREOS_MAX_FILE_DESCRIPTORS];

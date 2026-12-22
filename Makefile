@@ -3,7 +3,7 @@ GDB ?= gdb
 QEMU ?= qemu-system-i386
 FILES = ./build/kernel.asm.o ./build/kernel.o ./build/config.o ./build/status.o ./build/string/string.o ./build/terminal/terminal.o ./build/tests/test.o $(patsubst src/tests/test_%.c,build/tests/test_%.o,$(wildcard src/tests/test_*.c)) ./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o ./build/io/io.asm.o ./build/memory/heap/heap.o ./build/memory/heap/kheap.o ./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o ./build/disk/disk.o ./build/disk/streamer.o
 GCC_INCLUDES = -I./src
-GCC_COMMON_FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign-loops -fstrength-reduce -fomit-frame-pointer -finline-functions -Wno-unused-function -fno-builtin -Werror -Wno-unused-label -Wno-cpp -Wno-unused-parameter -nostdlib -nostartfiles -nodefaultlibs -Wall -O0 -Iinc
+GCC_COMMON_FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign-loops -fstrength-reduce -fomit-frame-pointer -finline-functions -Wno-unused-function -fno-builtin -Werror -Wno-unused-label -Wno-cpp -Wno-unused-parameter -nostdlib -nostartfiles -nodefaultlibs -Wall -O0 
 
 RUSTC ?= rustc
 RUST_TARGET ?= i686-unknown-linux-gnu
@@ -54,10 +54,10 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 ./build/fs/file.o: ./src/fs/file.c ./src/fs/file.h ./src/abi/types.h
 	mkdir -p ./build/fs
 	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/fs/file.c -o ./build/fs/file.o
-./build/fs/fat/fat16.o: ./src/fs/fat/fat16.rs ./src/fs/fat/fat16/path.rs ./src/fs/fat/fat16_types.rs $(ABI_RLIB)
+./build/fs/fat/fat16.o: ./src/fs/fat/fat16/mod.rs ./src/fs/fat/fat16/path.rs ./src/fs/fat/fat16/types.rs $(ABI_RLIB)
 	mkdir -p ./build/fs/fat
 	$(RUSTC) $(RUST_COMMON_FLAGS) $(ABI_EXTERN) -C debug-assertions=off -C opt-level=0 \
-		-o ./build/fs/fat/fat16.o ./src/fs/fat/fat16.rs
+		-o ./build/fs/fat/fat16.o ./src/fs/fat/fat16/mod.rs
 ./build/config.o: ./src/config.c ./src/config.h
 	mkdir -p ./build
 	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/config.c -o ./build/config.o

@@ -3,12 +3,11 @@
 use core::ffi::{c_int, c_void};
 use core::mem::size_of;
 use core::ptr;
-use nacreos_abi::{Disk, DiskStream, FILE_MODE_READ, FileMode, Filesystem, PathPart};
+use nacreos_abi::{Disk, DiskStream, FileMode, Filesystem, PathPart, FILE_MODE_READ};
 
-mod fat16_types;
-#[path = "fat16/path.rs"]
 mod path;
-use fat16_types::*;
+mod types;
+use types::*;
 
 unsafe extern "C" {
     fn kzalloc(size: usize) -> *mut c_void;
