@@ -51,6 +51,8 @@ static int file_new_descriptor(struct file_descriptor **desc_out) {
   for (int i = 0; i < NACREOS_MAX_FILE_DESCRIPTORS; i++) {
     if (file_descriptor[i] == 0) {
       struct file_descriptor *desc = kzalloc(sizeof(struct file_descriptor));
+      if (!desc)
+        return -ENOMEM;
       // Descriptors start 1
       desc->index = i + 1;
       file_descriptor[i] = desc;
@@ -63,12 +65,19 @@ static int file_new_descriptor(struct file_descriptor **desc_out) {
 }
 
 static struct file_descriptor *file_get_descriptor(int fd) {
-  if (fd <= 0 || fd >= NACREOS_MAX_FILE_DESCRIPTORS) {
+  if (fd <= 0 || fd > NACREOS_MAX_FILE_DESCRIPTORS) {
     return 0;
   }
   // Decriptors start at 1
   int index = fd - 1;
   return file_descriptor[index];
+}
+
+static void free_file_descriptor(struct file_descriptor *desc) {
+  if (!desc)
+    return;
+  file_descriptor[desc->index - 1] = 0;
+  kfree(desc);
 }
 
 struct filesystem *fs_resolve(struct disk *disk) {
@@ -83,9 +92,30 @@ struct filesystem *fs_resolve(struct disk *disk) {
   return fs;
 }
 
+static FILE_MODE file_get_mode_by_string(const char *str) {
+  if (!str)
+    return FILE_MODE_INVALID;
+
+  if (strcmp(str, "r") == 0)
+    return FILE_MODE_READ;
+  if (strcmp(str, "w") == 0)
+    return FILE_MODE_WRITE;
+  if (strcmp(str, "a") == 0)
+    return FILE_MODE_APPEND;
+  return FILE_MODE_INVALID;
+}
+
 int fopen(const char *filename, const char *mode) {
-  if (!filename || !mode || strcmp(mode, "r") != 0)
+  if (!filename || !mode)
     return -EINVARG;
+  FILE_MODE file_mode = file_get_mode_by_string(mode);
+  if (file_mode == FILE_MODE_INVALID)
+    return -EINVARG;
+  // The current filesystem drivers only support read mode.
+  if (file_mode != FILE_MODE_READ)
+    return -EINVARG;
+  if (!filename[0])
+    return -EBADPATH;
   struct path_root *root = pp_parse(filename, 0);
   if (!root)
     return -EBADPATH;
@@ -102,20 +132,23 @@ int fopen(const char *filename, const char *mode) {
   }
   desc->filesystem = disk->filesystem;
   desc->disk = disk;
-  desc->private = disk->filesystem->open(disk, root->first, FILE_MODE_READ);
+  desc->private = disk->filesystem->open(disk, root->first, file_mode);
   pp_free(root);
   if ((intptr_t)desc->private < 0) {
     int error = (int)(intptr_t)desc->private;
-    file_descriptor[desc->index - 1] = 0;
-    kfree(desc);
+    free_file_descriptor(desc);
     return error;
+  }
+  if (!desc->private) {
+    free_file_descriptor(desc);
+    return -EIO;
   }
   return desc->index;
 }
 
 int fread(void *ptr, uint32_t size, uint32_t nmemb, int fd) {
   struct file_descriptor *desc = file_get_descriptor(fd);
-  if (!desc || !ptr || !desc->filesystem->read)
+  if (!desc || !ptr || size == 0 || nmemb == 0 || !desc->filesystem->read)
     return -EINVARG;
   return desc->filesystem->read(desc->disk, desc->private, size, nmemb, ptr);
 }
@@ -131,8 +164,10 @@ int fclose(int fd) {
   struct file_descriptor *desc = file_get_descriptor(fd);
   if (!desc)
     return -EINVARG;
-  int res = desc->filesystem->close ? desc->filesystem->close(desc->private) : 0;
-  file_descriptor[fd - 1] = 0;
-  kfree(desc);
+  if (!desc->filesystem->close)
+    return -EIO;
+  int res = desc->filesystem->close(desc->private);
+  if (res == 0)
+    free_file_descriptor(desc);
   return res;
 }

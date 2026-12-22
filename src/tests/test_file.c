@@ -38,6 +38,10 @@ int test_file_impl(void) {
 
   fs_init();
   test_check("file: init registers FAT16", filesystems[0] == fat16);
+  test_check("file: reject unsupported and invalid modes",
+             fopen("0:/hello.txt", "w") == -EINVARG &&
+                 fopen("0:/hello.txt", "a") == -EINVARG &&
+                 fopen("0:/hello.txt", "q") == -EINVARG);
   disk_search_and_init();
 
   int fd = fopen("0:/hello.txt", "r");
@@ -47,6 +51,9 @@ int test_file_impl(void) {
   test_check("file: read and verify root hello.txt",
              fd > 0 && read_count > 0 &&
                  strncmp(contents, "Hello World from filesystem", 27) == 0);
+  test_check("file: reject empty read requests",
+             fd > 0 && fread(contents, 0, 1, fd) == -EINVARG &&
+                 fread(contents, 1, 0, fd) == -EINVARG);
 
   if (fd > 0)
     test_check("file: close hello.txt", fclose(fd) == 0);
