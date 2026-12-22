@@ -15,19 +15,19 @@ void kernel_main() {
   terminal_println("Hello World! nacreOS has booted!", 13);
 
   // initialize the kheap
-  terminal_status_message("Initilaizing KHeap.");
+  terminal_status_message("Initializing KHeap.");
   kheap_init();
 
   // initialize the fs
-  terminal_status_message("Initilaizing FS.");
+  terminal_status_message("Initializing FS.");
   fs_init();
 
   // initialize the disks
-  terminal_status_message("Initilaizing Disks.");
+  terminal_status_message("Initializing Disks.");
   disk_search_and_init();
 
   // initialize the idt
-  terminal_status_message("Initilaizing IDT.");
+  terminal_status_message("Initializing IDT.");
   idt_init();
 
   // set up paging (kheap must be initialized first)
