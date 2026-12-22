@@ -1,6 +1,5 @@
 CompileFlags:
   Add:
-    - -ffreestanding
     - -I./src
     - -I./src/io
     - -I./src/idt
@@ -8,3 +7,7 @@ CompileFlags:
     - -I./src/memory
     - -I./src/memory/heap
     - -I./src/memory/paging
+    - -ffreestanding
+    - -nostdlib
+    - -nostartfiles
+    - -nodefaultlibs
