@@ -4,7 +4,7 @@ This page records what the current code implements and the main limits to keep i
 
 ## Kernel and console
 
-`src/kernel.c` initializes VGA text output, the heap, disk abstraction, IDT, and paging, then enables interrupts. The terminal writes to VGA text memory at `0xb8000`. It supports strings and newlines; it does not yet scroll when output reaches the bottom of the screen. One kernel status message currently spells “Initializing” as “Initilaizing.”
+`src/kernel.c` initializes VGA text output, the heap, filesystem, disk abstraction, IDT, and paging, then enables interrupts and runs the module test suites. The terminal writes to VGA text memory at `0xb8000`. It supports strings and newlines; it does not yet scroll when output reaches the bottom of the screen. Some kernel status messages currently spell “Initializing” as “Initilaizing.”
 
 ## Rust string helpers
 
@@ -32,6 +32,8 @@ The module suites live in `src/tests/test_<module>.c`; their public wrappers are
 
 `src/idt/` installs the IDT and assembly stubs. The 8259 PICs are remapped to vectors `0x20`–`0x2f`; IRQ0 (timer), IRQ1 (keyboard), and IRQ2 (cascade) are unmasked on the master PIC, while all slave-PIC IRQs are masked. The generic IRQ handler only acknowledges the interrupt; the keyboard handler prints a diagnostic and acknowledges IRQ1. No PIT programming or timer tick is implemented, so unmasking IRQ0 does not provide a functioning timer. CPU exceptions currently halt safely rather than reporting saved state.
 
-## Disk
+## Filesystem and disk
 
-`src/disk/` exposes basic ATA PIO reads from the primary master drive through a disk interface. The Rust stream layer reads arbitrary byte ranges by splitting requests at sector boundaries. The boot sector's initial ATA read count is calculated from the kernel image size at build time. Both ATA paths poll the controller without a timeout or full error handling, and the disk layer does not yet provide a filesystem.
+`src/fs/file.c` provides a small file API and selects the FAT16 driver for disks whose boot sector matches the FAT16 format. `src/fs/fat/fat16.rs` implements FAT16 volume parsing, path resolution, and read-only open/read/seek/close operations. File modes for writing are not supported. The build image contains `testfiles/hello.txt` in its root directory, and file tests exercise reads through the API. The driver has limited validation and should not be treated as robust against malformed volumes.
+
+`src/disk/` exposes basic ATA PIO reads from the primary master drive through a disk interface. The Rust stream layer reads arbitrary byte ranges by splitting requests at sector boundaries. The boot sector's initial ATA read count is calculated from the kernel image size at build time. Both ATA paths poll the controller without a timeout or full error handling.

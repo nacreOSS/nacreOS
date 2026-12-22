@@ -22,7 +22,7 @@ interrupt handling, a kernel heap, and paging. Future plans include a filesystem
 - [x] Bounded drive-path parsing builds and frees linked path components.
 - [x] VGA test reporting runs per-module checks for strings, memory, path parsing, heaps, disks, paging, status values, and terminal output.
 - [x] Added a VFS to abstract calls to individual fs drivers.
-- [ ] Implemented a basic fs driver for the FAT16 filesystem.
+- [x] FAT16 filesystem driver supports mounting, path lookup, and read-only file access through the file API.
 
 ## Build and run
 
