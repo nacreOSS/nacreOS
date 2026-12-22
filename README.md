@@ -21,6 +21,8 @@ interrupt handling, a kernel heap, and paging. Future plans include a filesystem
 - [x] Freestanding Rust string helpers provide byte length and bounded/unbounded comparisons; terminal output uses the Rust length helper.
 - [x] Bounded drive-path parsing builds and frees linked path components.
 - [x] VGA test reporting runs per-module checks for strings, memory, path parsing, heaps, disks, paging, status values, and terminal output.
+- [x] Added a VFS to abstract calls to individual fs drivers.
+- [ ] Implemented a basic fs driver for the FAT16 filesystem.
 
 ## Build and run
 
