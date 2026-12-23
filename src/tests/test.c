@@ -1,6 +1,6 @@
 #include "test.h"
 #include "internal.h"
-#include "terminal/terminal.h"
+#include "terminal/console.h"
 
 static int passed_count;
 static int failed_count;

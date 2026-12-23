@@ -7,7 +7,7 @@
 #include "memory/memory.h"
 #include "status.h"
 #include "string/string.h"
-#include "terminal/terminal.h"
+#include "terminal/console.h"
 
 struct filesystem *filesystems[NACREOS_MAX_FILESYSTEMS];
 struct file_descriptor *file_descriptor[NACREOS_MAX_FILE_DESCRIPTORS];

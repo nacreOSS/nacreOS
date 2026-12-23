@@ -4,7 +4,8 @@
 #include "idt/idt.h"
 #include "memory/heap/kheap.h"
 #include "memory/paging/paging.h"
-#include "terminal/terminal.h"
+#include "terminal/console.h"
+#include "terminal/framebuffer_terminal.h"
 #include "tests/test.h"
 
 static struct paging_4gb_chunk *kernel_chunk = 0;
@@ -12,7 +13,14 @@ static struct paging_4gb_chunk *kernel_chunk = 0;
 /// Kernel ///
 void kernel_main() {
   terminal_initialize();
-  terminal_println("Hello World! nacreOS has booted!", 13);
+
+  // The bootloader may have selected VBE before entering protected mode.
+  if (vbe_init() == 0) {
+    terminal_use_vbe();
+    terminal_status_message("VBE framebuffer active.");
+  } else {
+    terminal_status_message("VGA text mode active.");
+  }
 
   // initialize the kheap
   terminal_status_message("Initializing KHeap.");

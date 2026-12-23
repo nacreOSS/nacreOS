@@ -2,7 +2,7 @@
 #include "config.h"
 #include "heap.h"
 #include "memory/memory.h"
-#include "terminal/terminal.h"
+#include "terminal/console.h"
 
 struct heap kernel_heap;
 struct heap_table kernel_heap_table;

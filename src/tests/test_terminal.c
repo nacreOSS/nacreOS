@@ -1,5 +1,5 @@
 #include "internal.h"
-#include "terminal/terminal.h"
+#include "terminal/console.h"
 
 int test_terminal_impl(void) {
   int before = test_failure_count();

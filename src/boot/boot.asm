@@ -4,6 +4,10 @@ BITS 16
 CODE_SEG equ gdt_code - gdt_start
 DATA_SEG equ gdt_data - gdt_start
 
+%ifndef FORCE_VGA
+%define FORCE_VGA 0
+%endif
+
 
 jmp short start
 nop
@@ -43,6 +47,46 @@ step2:
     mov ss, ax
     mov sp, 0x7c00
     sti ; Enables Interrupts
+
+%if !FORCE_VGA
+    ; Query VBE mode 0x144 (1024x768x32). VGA remains active until this point.
+    mov ax, 0x4f01
+    mov cx, 0x0144
+    mov di, 0x0600
+    int 0x10
+    cmp ax, 0x004f
+    jne .video_failed
+    test word [0x0600], 0x0001
+    jz .video_failed
+    test word [0x0600], 0x0080
+    jz .video_failed
+    cmp byte [0x0619], 32
+    jne .video_failed
+
+    ; Save { framebuffer, pitch, width, height } at physical 0x500.
+    mov eax, [0x0628]
+    mov [0x0500], eax
+    movzx eax, word [0x0610]
+    mov [0x0504], eax
+    movzx eax, word [0x0612]
+    mov [0x0508], eax
+    movzx eax, word [0x0614]
+    mov [0x050c], eax
+
+    mov ax, 0x4f02
+    mov bx, 0x4144
+    int 0x10
+    cmp ax, 0x004f
+    jne .video_failed
+    jmp .video_ready
+.video_failed:
+    ; Keep legacy VGA available when VBE mode 0x144 is unavailable.
+    mov dword [0x0500], 0
+%else
+    ; Build-time fallback mode: leave BIOS VGA text mode active.
+    mov dword [0x0500], 0
+%endif
+.video_ready:
 
 .load_protected:
     cli

@@ -2,7 +2,7 @@
 #include "config.h"
 #include "io/io.h"
 #include "memory/memory.h"
-#include "terminal/terminal.h"
+#include "terminal/console.h"
 #include <stdint.h>
 
 extern void idt_load(struct idtr_desc *ptr);

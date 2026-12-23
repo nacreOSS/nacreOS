@@ -1,7 +1,9 @@
 GCC ?= i686-elf-gcc
 GDB ?= gdb
 QEMU ?= qemu-system-i386
-FILES = ./build/kernel.asm.o ./build/kernel.o ./build/string/string.o ./build/terminal/terminal.o ./build/tests/test.o $(patsubst src/tests/test_%.c,build/tests/test_%.o,$(wildcard src/tests/test_*.c)) ./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o ./build/io/io.asm.o ./build/memory/heap/heap.o ./build/memory/heap/kheap.o ./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o ./build/disk/disk.o ./build/disk/streamer.o
+VGA ?= 0
+SKIP_TESTFILES ?= 0
+FILES = ./build/kernel.asm.o ./build/kernel.o ./build/string/string.o ./build/terminal/console.o ./build/terminal/framebuffer_terminal.o ./build/tests/test.o $(patsubst src/tests/test_%.c,build/tests/test_%.o,$(wildcard src/tests/test_*.c)) ./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o ./build/io/io.asm.o ./build/memory/heap/heap.o ./build/memory/heap/kheap.o ./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o ./build/disk/disk.o ./build/disk/streamer.o
 GCC_INCLUDES = -I./src
 GCC_COMMON_FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign-loops -fstrength-reduce -fomit-frame-pointer -finline-functions -Wno-unused-function -fno-builtin -Werror -Wno-unused-label -Wno-cpp -Wno-unused-parameter -nostdlib -nostartfiles -nodefaultlibs -Wall -O0 
 
@@ -13,7 +15,9 @@ RUST_COMMON_FLAGS = --edition=2024 --crate-type lib --emit=obj --target $(RUST_T
 	-C panic=abort -C overflow-checks=off -C relocation-model=static -C no-redzone=yes \
 	-C debuginfo=2
 
-.PHONY: build clean run run-debug
+.PHONY: build clean run run-debug FORCE
+
+FORCE:
 
 $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 	mkdir -p ./build/abi
@@ -32,14 +36,14 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 	sed '/OUTPUT_FORMAT(binary)/d' $< > $@
 ./build/kernel-symbols.elf: ./build/kernelfull.o ./build/linker-debug.ld
 	$(GCC) $(GCC_COMMON_FLAGS) -T ./build/linker-debug.ld -o $@ -ffreestanding -O0 -nostdlib ./build/kernelfull.o
-./bin/boot.bin: ./src/boot/boot.asm ./bin/kernel.bin
+./bin/boot.bin: ./src/boot/boot.asm ./bin/kernel.bin FORCE
 	mkdir -p ./bin ./build
 	sectors=$$((($$(wc -c < ./bin/kernel.bin) + 511) / 512)); \
-		nasm -f bin -D KERNEL_SECTORS=$$sectors ./src/boot/boot.asm -o ./bin/boot.bin
+		nasm -f bin -D KERNEL_SECTORS=$$sectors -D FORCE_VGA=$(VGA) ./src/boot/boot.asm -o ./bin/boot.bin
 ./build/kernel.asm.o: ./src/kernel.asm
 	mkdir -p ./bin ./build
 	nasm -f elf -g ./src/kernel.asm -o ./build/kernel.asm.o
-./build/kernel.o: ./src/kernel.c ./src/kernel.h ./src/terminal/terminal.h ./src/memory/paging/paging.h
+./build/kernel.o: ./src/kernel.c ./src/kernel.h ./src/terminal/console.h ./src/terminal/framebuffer_terminal.h ./src/memory/paging/paging.h
 	mkdir -p ./build
 	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/kernel.c -o ./build/kernel.o
 ./build/tests/test.o: ./src/tests/test.c ./src/tests/test.h
@@ -58,9 +62,12 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 	mkdir -p ./build/fs/fat
 	$(RUSTC) $(RUST_COMMON_FLAGS) $(ABI_EXTERN) -C debug-assertions=off -C opt-level=0 \
 		-o ./build/fs/fat/fat16.o ./src/fs/fat/fat16/mod.rs
-./build/terminal/terminal.o: ./src/terminal/terminal.c ./src/terminal/terminal.h ./src/string/string.h
+./build/terminal/console.o: ./src/terminal/console.c ./src/terminal/console.h ./src/terminal/framebuffer_terminal.h ./src/string/string.h
 	mkdir -p ./build/terminal
-	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/terminal/terminal.c -o ./build/terminal/terminal.o
+	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/terminal/console.c -o ./build/terminal/console.o
+./build/terminal/framebuffer_terminal.o: ./src/terminal/framebuffer_terminal.rs ./src/terminal/framebuffer_terminal.h ./src/terminal/default8x16.rs
+	mkdir -p ./build/terminal
+	$(RUSTC) $(RUST_COMMON_FLAGS) -C debug-assertions=off -C opt-level=0 -o ./build/terminal/framebuffer_terminal.o ./src/terminal/framebuffer_terminal.rs
 ./build/string/string.o: ./src/string/string.rs $(ABI_RLIB)
 	mkdir -p ./build/string
 	$(RUSTC) $(RUST_COMMON_FLAGS) $(ABI_EXTERN) -C opt-level=0 \
@@ -68,7 +75,7 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 ./build/idt/idt.asm.o: ./src/idt/idt.asm
 	mkdir -p ./bin ./build/idt
 	nasm -f elf -g ./src/idt/idt.asm -o ./build/idt/idt.asm.o
-./build/idt/idt.o: ./src/idt/idt.c ./src/idt/idt.h ./src/config.h ./src/terminal/terminal.h ./src/memory/memory.h
+./build/idt/idt.o: ./src/idt/idt.c ./src/idt/idt.h ./src/config.h ./src/terminal/console.h ./src/memory/memory.h
 	mkdir -p ./build/idt
 	$(GCC) $(GCC_INCLUDES) -I./src/idt $(GCC_COMMON_FLAGS) -c ./src/idt/idt.c -o ./build/idt/idt.o
 ./build/memory/memory.o: ./src/memory/memory.c ./src/memory/memory.h
@@ -80,7 +87,7 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 ./build/memory/heap/heap.o: ./src/memory/heap/heap.c ./src/memory/heap/heap.h
 	mkdir -p ./build/memory/heap
 	$(GCC) $(GCC_INCLUDES) -I./src/memory/heap $(GCC_COMMON_FLAGS) -c ./src/memory/heap/heap.c -o ./build/memory/heap/heap.o
-./build/memory/heap/kheap.o: ./src/memory/heap/kheap.c ./src/memory/heap/kheap.h ./src/config.h ./src/terminal/terminal.h
+./build/memory/heap/kheap.o: ./src/memory/heap/kheap.c ./src/memory/heap/kheap.h ./src/config.h ./src/terminal/console.h
 	mkdir -p ./build/memory/heap
 	$(GCC) $(GCC_INCLUDES) -I./src/memory/heap $(GCC_COMMON_FLAGS) -c ./src/memory/heap/kheap.c -o ./build/memory/heap/kheap.o
 ./build/memory/paging/paging.o: ./src/memory/paging/paging.c ./src/memory/paging/paging.h ./src/memory/heap/kheap.h
@@ -99,7 +106,7 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 
 clean:
 	rm -f ./bin/boot.bin ./bin/kernel.bin ./bin/os.bin \
-		./build/kernel.asm.o ./build/kernel.o ./build/terminal/terminal.o ./build/string/string.o ./build/kernelfull.o \
+		./build/kernel.asm.o ./build/kernel.o ./build/terminal/console.o ./build/terminal/framebuffer_terminal.o ./build/string/string.o ./build/kernelfull.o \
 		./build/idt/idt.asm.o ./build/idt/idt.o ./build/io/io.asm.o \
 		./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o \
 		$(ABI_RLIB) \
@@ -119,10 +126,12 @@ build: ./bin/boot.bin ./bin/kernel.bin
 		truncate -s $$((($$image_bytes + 511) / 512 * 512)) ./bin/os.bin
 	dd if=/dev/zero bs=1M count=16 >> ./bin/os.bin
 
+ifeq ($(SKIP_TESTFILES),0)
 	sudo mkdir -p /mnt/d
 	sudo mount -t vfat ./bin/os.bin /mnt/d
 	sudo cp ./testfiles/hello.txt /mnt/d
 	sudo umount /mnt/d
+endif
 
 run: build
 	$(QEMU) -drive file=./bin/os.bin,format=raw
