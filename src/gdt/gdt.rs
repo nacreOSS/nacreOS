@@ -36,9 +36,9 @@ static mut GDT: [GdtEntry; GDT_ENTRIES] = [
     GdtEntry::new(0x0, 0xFFFF_FFFF, 0xf8),
     GdtEntry::new(0x0, 0xFFFF_FFFF, 0xf2),
     GdtEntry::NULL, // Reserved for the TSS descriptor until its slots are added.
-    // GdtEntry::new( , ,0xE9),
+                    // GdtEntry::new( , ,0xE9),
 
-    // {.base = (uint32_t)&tss, .limit=sizeof(tss), .type = 0xE9}      // TSS Segment
+                    // {.base = (uint32_t)&tss, .limit=sizeof(tss), .type = 0xE9}      // TSS Segment
 ];
 
 unsafe extern "C" {

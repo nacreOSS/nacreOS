@@ -11,9 +11,8 @@ static struct task *task_tail;
 static int task_init(struct task *task) {
   memset(task, 0, sizeof(*task));
 
-  task->page_directory =
-      paging_new_4gb(PAGING_IS_PRESENT | PAGING_IS_WRITEABLE |
-                     PAGING_ACCESS_FROM_ALL);
+  task->page_directory = paging_new_4gb(
+      PAGING_IS_PRESENT | PAGING_IS_WRITEABLE | PAGING_ACCESS_FROM_ALL);
   if (!task->page_directory)
     return -ENOMEM;
 

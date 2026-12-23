@@ -4,9 +4,9 @@
 #include "idt/idt.h"
 #include "memory/heap/kheap.h"
 #include "memory/paging/paging.h"
+#include "tasks/tss.h"
 #include "terminal/console.h"
 #include "terminal/framebuffer_terminal.h"
-#include "tasks/tss.h"
 #include "tests/test.h"
 
 static struct paging_4gb_chunk *kernel_chunk = 0;

@@ -1,5 +1,5 @@
-#include "internal.h"
 #include "config.h"
+#include "internal.h"
 #include "memory/heap/heap.h"
 #include "status.h"
 
@@ -15,13 +15,13 @@ int test_heap_impl(void) {
   void *second = created ? heap_malloc(&heap, NACREOS_HEAP_BLOCK_SIZE + 1) : 0;
   test_check("heap: heap_create", created);
   test_check("heap: heap_malloc",
-         first == arena && second == arena + NACREOS_HEAP_BLOCK_SIZE);
+             first == arena && second == arena + NACREOS_HEAP_BLOCK_SIZE);
   heap_free(&heap, first);
   void *reused = heap_malloc(&heap, 1);
   test_check("heap: heap_free", reused == arena);
   heap_free(&heap, reused);
   test_check("heap: reject invalid heap",
-         heap_create(&heap, arena + 1, arena + sizeof(arena), &table) ==
-             -EINVARG);
+             heap_create(&heap, arena + 1, arena + sizeof(arena), &table) ==
+                 -EINVARG);
   return test_failure_count() != before;
 }

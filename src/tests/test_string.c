@@ -7,11 +7,12 @@ int test_string_impl(void) {
   char left[] = "nacre";
   char right[] = "nacreOS";
   test_check("string: strlen", strlen(left) == 5);
-  test_check("string: strnlen", strnlen(right, 4) == 4 && strnlen(right, 20) == 7);
+  test_check("string: strnlen",
+             strnlen(right, 4) == 4 && strnlen(right, 20) == 7);
   test_check("string: strcmp",
-         strcmp(left, "nacre") == 0 && strcmp(left, right) < 0);
+             strcmp(left, "nacre") == 0 && strcmp(left, right) < 0);
   test_check("string: strncmp",
-         strncmp(left, right, 5) == 0 && strncmp(left, right, 6) < 0);
+             strncmp(left, right, 5) == 0 && strncmp(left, right, 6) < 0);
   char copied[8] = "xxxxxxx";
   char *copy_result = strcpy(copied, "nacre");
   test_check("string: strcpy content and terminator",

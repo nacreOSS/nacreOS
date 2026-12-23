@@ -1,7 +1,7 @@
-#include "internal.h"
-#include "disk/streamer.h"
-#include "status.h"
 #include "config.h"
+#include "disk/streamer.h"
+#include "internal.h"
+#include "status.h"
 #include <stdint.h>
 
 int test_streamer_impl(void) {
