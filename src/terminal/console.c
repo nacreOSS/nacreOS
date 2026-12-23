@@ -9,7 +9,7 @@ static uint16_t terminal_row;
 static uint16_t terminal_col;
 static int terminal_vbe_enabled;
 
-static uint32_t terminal_rgb_color(char color) {
+static uint32_t terminal_rgb_color(terminal_color_t color) {
   static const uint32_t colors[16] = {
       VBE_COLOR_BLACK,         VBE_COLOR_BLUE,        VBE_COLOR_GREEN,
       VBE_COLOR_CYAN,          VBE_COLOR_RED,         VBE_COLOR_MAGENTA,
@@ -20,8 +20,8 @@ static uint32_t terminal_rgb_color(char color) {
   return colors[(uint8_t)color & 0x0f];
 }
 
-static uint16_t terminal_make_char(char c, char color) {
-  return (color << 8) | c;
+static uint16_t terminal_make_char(char c, terminal_color_t color) {
+  return ((uint16_t)color << 8) | (uint8_t)c;
 }
 
 static void terminal_scroll(void) {
@@ -41,11 +41,11 @@ static void terminal_advance_line(void) {
     terminal_scroll();
 }
 
-static void terminal_putchar(int x, int y, char c, char color) {
+static void terminal_putchar(int x, int y, char c, terminal_color_t color) {
   video_mem[y * VGA_WIDTH + x] = terminal_make_char(c, color);
 }
 
-static void terminal_writechar(char c, int color) {
+static void terminal_writechar(char c, terminal_color_t color) {
   if (c == '\n') {
     terminal_advance_line();
     return;
@@ -57,7 +57,7 @@ static void terminal_writechar(char c, int color) {
   }
 }
 
-void terminal_print(const char *str, char color) {
+void terminal_print(const char *str, terminal_color_t color) {
   if (terminal_vbe_enabled) {
     vbe_print(str, (vbe_color_t)terminal_rgb_color(color));
     return;
@@ -67,7 +67,7 @@ void terminal_print(const char *str, char color) {
     terminal_writechar(str[i], color);
 }
 
-void terminal_println(const char *str, char color) {
+void terminal_println(const char *str, terminal_color_t color) {
   if (terminal_vbe_enabled) {
     vbe_println(str, (vbe_color_t)terminal_rgb_color(color));
     return;
@@ -89,18 +89,19 @@ void terminal_initialize(void) {
 void terminal_use_vbe(void) { terminal_vbe_enabled = 1; }
 
 void terminal_status_message(const char *str) {
-  terminal_print("nacreOS: ", 11);
-  terminal_println(str, 15);
+  terminal_print("nacreOS: ", TERMINAL_COLOR_LIGHT_CYAN);
+  terminal_println(str, TERMINAL_COLOR_WHITE);
 }
 
 void terminal_error_message(const char *str) {
-  terminal_print("nacreOS: ", 4);
-  terminal_println(str, 15);
+  terminal_print("nacreOS: ", TERMINAL_COLOR_RED);
+  terminal_println(str, TERMINAL_COLOR_WHITE);
 }
 
 void terminal_test_result(const char *name, int passed) {
-  terminal_print("[", 15);
-  terminal_print(passed ? "PASS" : "FAIL", passed ? 10 : 4);
-  terminal_print("] ", 15);
-  terminal_println(name, 15);
+  terminal_print("[", TERMINAL_COLOR_WHITE);
+  terminal_print(passed ? "PASS" : "FAIL",
+                 passed ? TERMINAL_COLOR_LIGHT_GREEN : TERMINAL_COLOR_RED);
+  terminal_print("] ", TERMINAL_COLOR_WHITE);
+  terminal_println(name, TERMINAL_COLOR_WHITE);
 }

@@ -19,7 +19,7 @@ void kheap_init() {
   int res = heap_create(&kernel_heap, (void *)(NACREOS_HEAP_ADDRESS), end,
                         &kernel_heap_table);
   if (res < 0) {
-    terminal_println("Failed to create heap!", 4);
+    terminal_println("Failed to create heap!", TERMINAL_COLOR_RED);
   }
 }
 

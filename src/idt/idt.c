@@ -13,7 +13,7 @@ extern void irq_slave();
 extern void exception_halt();
 
 void int21h_handler() {
-  terminal_println("Keyboard pressed!", 15);
+  terminal_println("Keyboard pressed!", TERMINAL_COLOR_WHITE);
   outb(0x20, 0x20);
 }
 

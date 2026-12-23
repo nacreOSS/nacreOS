@@ -25,8 +25,8 @@ static void reset_results(void) {
 
 static void print_results(void) {
   char count[11];
-  terminal_print("nacreOS: ", 13);
-  terminal_print("passed: ", 2);
+  terminal_print("nacreOS: ", TERMINAL_COLOR_LIGHT_MAGENTA);
+  terminal_print("passed: ", TERMINAL_COLOR_GREEN);
   int n = passed_count, i = 0;
 
   do {
@@ -36,9 +36,9 @@ static void print_results(void) {
 
   while (i) {
     char c[2] = {count[--i], 0};
-    terminal_print(c, 15);
+    terminal_print(c, TERMINAL_COLOR_WHITE);
   }
-  terminal_print("  failed: ", 4);
+  terminal_print("  failed: ", TERMINAL_COLOR_RED);
 
   n = failed_count;
   i = 0;
@@ -48,9 +48,9 @@ static void print_results(void) {
   } while (n && i < 10);
   while (i) {
     char c[2] = {count[--i], 0};
-    terminal_print(c, 15);
+    terminal_print(c, TERMINAL_COLOR_WHITE);
   }
-  terminal_println("", 15);
+  terminal_println("", TERMINAL_COLOR_WHITE);
 
   for (int j = 0; j < failed_count && j < 64; j++)
     terminal_test_result(failures[j], 0);
