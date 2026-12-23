@@ -8,9 +8,13 @@ This page records what the current code implements and the main limits to keep i
 
 The framebuffer renderer uses an embedded 8×16 VGA font, supports text, newlines, and scrolling, and draws XRGB8888 pixels using the firmware pitch. `console.h` exposes named `TERMINAL_COLOR_*` values for the classic 16-color console palette; the framebuffer mapping is defined in `framebuffer_terminal.h` and also includes nacre pearl, teal, and coral colors. The bundled font's license is in `src/terminal/DEFAULT8X16-LICENSE.md`.
 
+## GDT, TSS, and panic handling
+
+`src/gdt/gdt.rs` defines and loads kernel and user code/data descriptors. `src/tasks/tss.rs` initializes a 32-bit TSS with the kernel stack and data selector used for privilege transitions, but the TSS descriptor is still reserved rather than installed in the GDT, so ring transitions are not yet operational. `kernel_panic()` prints its message and halts through the exception halt path.
+
 ## Rust string helpers
 
-`src/string/string.rs` is a `no_std` Rust module exporting C ABI `strlen`, `strnlen`, `strcmp`, `strncmp`, `isdigit`, and `todigit`. The terminal calls Rust's `strlen`; C callers use the declarations in `src/string/string.h`. These helpers operate on bytes, do not allocate, and do not assume UTF-8. The Rust module uses edition 2024.
+`src/string/string.rs` is a `no_std` Rust module exporting C ABI `strlen`, `strnlen`, `strcmp`, `strncmp`, `strcpy`, `strncpy`, `isdigit`, and `todigit`. The terminal calls Rust's `strlen`; C callers use the declarations in `src/string/string.h`. These helpers operate on bytes, do not allocate, and do not assume UTF-8. The Rust module uses edition 2024.
 
 The shared C and Rust types and constants are declared in `src/abi/types.h` and `src/abi/lib.rs`. Rust modules import the shared ABI definitions from the `nacreos_abi` crate built by the Makefile. Keep mirrored values in sync when changing the ABI.
 
@@ -28,7 +32,7 @@ The module suites live in `src/tests/test_<module>.c`; their public wrappers are
 
 ## Paging
 
-`src/memory/paging/` builds page tables for a 4 GiB identity map using 4 KiB pages, loads the directory into CR3, and enables paging in CR0. Allocation failures are reported and partially built tables are freed. The map does not use a firmware memory map, and there is not yet a page-fault reporter or a complete map/unmap/translate interface.
+`src/memory/paging/` builds page tables for a 4 GiB identity map using 4 KiB pages, loads the directory into CR3, and enables paging in CR0. It also provides helpers to align addresses and map one page, a page count, or a physical range into a directory. Allocation failures are reported and partially built tables are freed. The map does not use a firmware memory map; unmap and translate helpers and a page-fault reporter are not implemented.
 
 ## Interrupts
 
@@ -36,6 +40,12 @@ The module suites live in `src/tests/test_<module>.c`; their public wrappers are
 
 ## Filesystem and disk
 
-`src/fs/file.c` provides a small file API and selects the FAT16 driver for disks whose boot sector matches the FAT16 format. `src/fs/fat/fat16/` contains the Rust FAT16 driver, its on-disk and internal types, and path lookup. It implements volume parsing and read-only open/read/seek/close operations; write modes are not supported. The build image contains `testfiles/hello.txt` in its root directory, and file tests exercise reads through the API. The driver has limited validation and should not be treated as robust against malformed volumes.
+`src/fs/file.c` provides a small file API and selects the FAT16 driver for disks whose boot sector matches the FAT16 format. `src/fs/fat/fat16/` contains the Rust FAT16 driver, its on-disk and internal types, and path lookup. It implements volume parsing and read-only open/read/seek/stat/close operations; write modes are not supported. `fstat()` reports a file's size through the filesystem driver's stat callback. The build image contains `testfiles/hello.txt` in its root directory, and file tests exercise reads and file size queries through the API. The driver has limited validation and should not be treated as robust against malformed volumes.
 
 `src/disk/` exposes basic ATA PIO reads from the primary master drive through a disk interface. The Rust stream layer reads arbitrary byte ranges by splitting requests at sector boundaries. The boot sector's initial ATA read count is calculated from the kernel image size at build time. Both ATA paths poll the controller without a timeout or full error handling.
+
+## Tasks and processes
+
+`src/tasks/task.c` creates task records with a page directory, initial user-mode register state, and links them into a task list. The task interface can retrieve the current/next task and free a task, but context switching and a scheduler are not implemented.
+
+`src/tasks/process.c` loads a file through the read-only file API, allocates a user stack, creates its task, and maps the program and stack into that task's address space. Up to `NACREOS_MAX_PROCESSES` process slots are tracked, and callers can load into the next free slot or request a specific slot. This is process-loading groundwork only: processes are not yet started or scheduled, and `process_current()` is not set by the current code.

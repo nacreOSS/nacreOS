@@ -10,14 +10,15 @@ The Makefile builds a disk image from the boot sector and kernel image, pads the
 
 Requires the `i686-elf` toolchain in `../cross/bin`, NASM, QEMU, and Rust with the `i686-unknown-linux-gnu` target installed. Install that Rust target with `rustup target add i686-unknown-linux-gnu`. Rust emits a 32-bit i686 object for the kernel; the final image is still linked freestanding by `i686-elf-gcc` and does not link a Linux runtime. `build.sh` resolves `../cross` relative to the working directory, adds its `bin/` directory to `PATH`, and invokes the Makefile.
 
-The Rust compiler and target can be overridden when invoking make, for example `make RUSTC=rustc RUST_TARGET=i686-unknown-linux-gnu build`.
+When invoking `make` directly, ensure the cross-compiler tools are in `PATH`, for example `export PATH="$(readlink -f ../cross)/bin:$PATH"`. The Rust compiler and target can also be overridden when invoking make, for example `make RUSTC=rustc RUST_TARGET=i686-unknown-linux-gnu build`.
 
 ```sh
 ./build.sh cb   # clean, then build
 ./build.sh cbr  # clean, build, then run
+./build.sh cbd  # clean, build, then run with GDB attached
 ```
 
-The Makefile can also be invoked directly with `make build`, `make run`, and `make clean`. `make run` rebuilds as needed and starts `qemu-system-x86_64` with `bin/os.bin` as its disk. Generated binaries and intermediate objects are placed in `bin/` and `build/`.
+Set `VGA=1` to force VGA text mode instead of VBE, for example `VGA=1 ./build.sh cb`. Set `SKIP_TESTFILES=1` to skip mounting the image and copying `testfiles/hello.txt`. The Makefile can also be invoked directly with `make build`, `make run`, `make clean`, and `make format`. `make run` rebuilds as needed and starts `qemu-system-i386` with `bin/os.bin` as its disk. Generated binaries and intermediate objects are placed in `bin/` and `build/`.
 
 ## Relevant files
 
