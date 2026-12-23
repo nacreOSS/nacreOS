@@ -118,7 +118,11 @@ unsafe fn put_char(ch: u8, color: u32) {
     for row in 0..FONT_HEIGHT {
         let bits = unsafe { *glyph.add(row as usize) };
         for col in 0..FONT_WIDTH {
-            let pixel = if bits & (0x80 >> col) != 0 { color } else { BLACK };
+            let pixel = if bits & (0x80 >> col) != 0 {
+                color
+            } else {
+                BLACK
+            };
             unsafe { put_pixel(origin_x + col, origin_y + row, pixel) };
         }
     }

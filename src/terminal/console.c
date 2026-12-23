@@ -11,11 +11,11 @@ static int terminal_vbe_enabled;
 
 static uint32_t terminal_rgb_color(terminal_color_t color) {
   static const uint32_t colors[16] = {
-      VBE_COLOR_BLACK,         VBE_COLOR_BLUE,        VBE_COLOR_GREEN,
-      VBE_COLOR_CYAN,          VBE_COLOR_RED,         VBE_COLOR_MAGENTA,
-      VBE_COLOR_BROWN,         VBE_COLOR_LIGHT_GRAY,  VBE_COLOR_DARK_GRAY,
-      VBE_COLOR_LIGHT_BLUE,    VBE_COLOR_LIGHT_GREEN, VBE_COLOR_LIGHT_CYAN,
-      VBE_COLOR_LIGHT_RED,     VBE_COLOR_LIGHT_MAGENTA, VBE_COLOR_YELLOW,
+      VBE_COLOR_BLACK,      VBE_COLOR_BLUE,          VBE_COLOR_GREEN,
+      VBE_COLOR_CYAN,       VBE_COLOR_RED,           VBE_COLOR_MAGENTA,
+      VBE_COLOR_BROWN,      VBE_COLOR_LIGHT_GRAY,    VBE_COLOR_DARK_GRAY,
+      VBE_COLOR_LIGHT_BLUE, VBE_COLOR_LIGHT_GREEN,   VBE_COLOR_LIGHT_CYAN,
+      VBE_COLOR_LIGHT_RED,  VBE_COLOR_LIGHT_MAGENTA, VBE_COLOR_YELLOW,
       VBE_COLOR_WHITE};
   return colors[(uint8_t)color & 0x0f];
 }

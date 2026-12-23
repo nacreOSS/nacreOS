@@ -5,4 +5,5 @@
 #include <stdint.h>
 
 void kernel_main();
+void kernel_panic(const char *message);
 #endif

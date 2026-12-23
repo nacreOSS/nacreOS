@@ -10,6 +10,11 @@
 
 static struct paging_4gb_chunk *kernel_chunk = 0;
 
+void kernel_panic(const char *message) {
+  terminal_error_message(message);
+  exception_halt();
+}
+
 /// Kernel ///
 void kernel_main() {
   terminal_initialize();
@@ -55,4 +60,6 @@ void kernel_main() {
   terminal_status_message("Enabled interrupts.");
 
   test_all();
+
+  kernel_panic("Kernel halted.");
 }
