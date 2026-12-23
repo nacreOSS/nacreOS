@@ -15,7 +15,10 @@ RUST_COMMON_FLAGS = --edition=2024 --crate-type lib --emit=obj --target $(RUST_T
 	-C panic=abort -C overflow-checks=off -C relocation-model=static -C no-redzone=yes \
 	-C debuginfo=2
 
-.PHONY: build clean run run-debug FORCE
+C_FORMAT_FILES := $(shell find src -type f \( -name '*.c' -o -name '*.h' \))
+RUST_FORMAT_FILES := $(shell find src -type f -name '*.rs')
+
+.PHONY: build clean format run run-debug FORCE
 
 FORCE:
 
@@ -134,6 +137,10 @@ clean:
 		./build/memory/heap/heap.o ./build/memory/heap/kheap.o \
 		./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o \
 		./build/disk/disk.o ./build/disk/streamer.o
+
+format:
+	clang-format -i $(C_FORMAT_FILES)
+	rustfmt --edition 2024 $(RUST_FORMAT_FILES)
 
 build: ./bin/boot.bin ./bin/kernel.bin
 	mkdir -p ./bin ./build/memory ./build/idt
