@@ -92,7 +92,7 @@ int paging_set(uint32_t *directory, void *virt, uint32_t val) {
   uint32_t dir_index = 0, table_index = 0;
   int res = 0;
 
-  if (!paging_is_aligned(virt)) {
+  if (!directory || !paging_is_aligned(virt)) {
     res = -EINVARG;
     goto out;
   }
@@ -106,4 +106,66 @@ int paging_set(uint32_t *directory, void *virt, uint32_t val) {
 
 out:
   return res;
+}
+
+void *paging_align_address(void *ptr) {
+  uint32_t address = (uint32_t)ptr;
+  uint32_t remainder = address % PAGING_PAGE_SIZE;
+  if (!remainder)
+    return ptr;
+  uint32_t increment = PAGING_PAGE_SIZE - remainder;
+  if (address > UINT32_MAX - increment)
+    return 0;
+  return (void *)(address + increment);
+}
+
+int paging_map(uint32_t *directory, void *virt, void *phys, int flags) {
+  if (!directory || !paging_is_aligned(virt) || !paging_is_aligned(phys))
+    return -EINVARG;
+  return paging_set(directory, virt, (uint32_t)phys | (uint32_t)flags);
+}
+
+int paging_map_range(uint32_t *directory, void *virt, void *phys, int count,
+                     int flags) {
+  if (!directory || count < 0 || !paging_is_aligned(virt) ||
+      !paging_is_aligned(phys))
+    return -EINVARG;
+
+  uint32_t virt_address = (uint32_t)virt;
+  uint32_t phys_address = (uint32_t)phys;
+  uint32_t range_pages = (uint32_t)count;
+  if (range_pages > UINT32_MAX / PAGING_PAGE_SIZE)
+    return -EINVARG;
+  uint32_t bytes = range_pages * PAGING_PAGE_SIZE;
+  if (virt_address > UINT32_MAX - bytes ||
+      phys_address > UINT32_MAX - bytes)
+    return -EINVARG;
+
+  for (int i = 0; i < count; i++) {
+    int res = paging_map(directory, virt, phys, flags);
+    if (res < 0)
+      return res;
+    virt = (void *)((uint32_t)virt + PAGING_PAGE_SIZE);
+    phys = (void *)((uint32_t)phys + PAGING_PAGE_SIZE);
+  }
+  return OK;
+}
+
+int paging_map_to(uint32_t *directory, void *virt, void *phys, void *phys_end,
+                  int flags) {
+  uint32_t virt_address = (uint32_t)virt;
+  uint32_t phys_address = (uint32_t)phys;
+  uint32_t end_address = (uint32_t)phys_end;
+  if (!directory || virt_address % PAGING_PAGE_SIZE ||
+      phys_address % PAGING_PAGE_SIZE || end_address % PAGING_PAGE_SIZE ||
+      end_address < phys_address)
+    return -EINVARG;
+
+  uint32_t bytes = end_address - phys_address;
+  if (bytes % PAGING_PAGE_SIZE || bytes / PAGING_PAGE_SIZE > 0x7fffffffU)
+    return -EINVARG;
+  if (virt_address > UINT32_MAX - bytes)
+    return -EINVARG;
+  return paging_map_range(directory, virt, phys,
+                          (int)(bytes / PAGING_PAGE_SIZE), flags);
 }

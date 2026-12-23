@@ -3,7 +3,7 @@ GDB ?= gdb
 QEMU ?= qemu-system-i386
 VGA ?= 0
 SKIP_TESTFILES ?= 0
-FILES = ./build/kernel.asm.o ./build/kernel.o ./build/gdt/gdt.o ./build/gdt/gdt.asm.o ./build/tasks/tss.o ./build/tasks/task.o ./build/string/string.o ./build/terminal/console.o ./build/terminal/framebuffer_terminal.o ./build/tests/test.o $(patsubst src/tests/test_%.c,build/tests/test_%.o,$(wildcard src/tests/test_*.c)) ./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o ./build/tss/tss.asm.o ./build/io/io.asm.o ./build/memory/heap/heap.o ./build/memory/heap/kheap.o ./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o ./build/disk/disk.o ./build/disk/streamer.o
+FILES = ./build/kernel.asm.o ./build/kernel.o ./build/gdt/gdt.o ./build/gdt/gdt.asm.o ./build/tasks/tss.o ./build/tasks/task.o ./build/tasks/process.o ./build/string/string.o ./build/terminal/console.o ./build/terminal/framebuffer_terminal.o ./build/tests/test.o $(patsubst src/tests/test_%.c,build/tests/test_%.o,$(wildcard src/tests/test_*.c)) ./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o ./build/tss/tss.asm.o ./build/io/io.asm.o ./build/memory/heap/heap.o ./build/memory/heap/kheap.o ./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o ./build/disk/disk.o ./build/disk/streamer.o
 GCC_INCLUDES = -I./src
 GCC_COMMON_FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign-loops -fstrength-reduce -fomit-frame-pointer -finline-functions -Wno-unused-function -fno-builtin -Werror -Wno-unused-label -Wno-cpp -Wno-unused-parameter -nostdlib -nostartfiles -nodefaultlibs -Wall -O0 
 
@@ -60,9 +60,12 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 	mkdir -p ./build/tasks
 	$(RUSTC) $(RUST_COMMON_FLAGS) -C debug-assertions=off -C opt-level=0 \
 		-o ./build/tasks/tss.o ./src/tasks/tss.rs
-./build/tasks/task.o: ./src/tasks/task.c ./src/tasks/task.h ./src/config.h ./src/memory/paging/paging.h ./src/memory/heap/kheap.h ./src/memory/memory.h ./src/status.h
+./build/tasks/task.o: ./src/tasks/task.c ./src/tasks/task.h ./src/tasks/process.h ./src/config.h ./src/memory/paging/paging.h ./src/memory/heap/kheap.h ./src/memory/memory.h ./src/status.h
 	mkdir -p ./build/tasks
 	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/tasks/task.c -o ./build/tasks/task.o
+./build/tasks/process.o: ./src/tasks/process.c ./src/tasks/process.h ./src/tasks/task.h ./src/config.h ./src/fs/file.h ./src/memory/paging/paging.h ./src/memory/heap/kheap.h ./src/memory/memory.h ./src/string/string.h ./src/status.h
+	mkdir -p ./build/tasks
+	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/tasks/process.c -o ./build/tasks/process.o
 ./build/tests/test.o: ./src/tests/test.c ./src/tests/test.h
 	mkdir -p ./build/tests
 	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/tests/test.c -o ./build/tests/test.o
@@ -128,7 +131,7 @@ clean:
 	rm -f ./bin/boot.bin ./bin/kernel.bin ./bin/os.bin \
 		./build/kernel.asm.o ./build/kernel.o ./build/terminal/console.o ./build/terminal/framebuffer_terminal.o ./build/string/string.o ./build/kernelfull.o \
 		./build/gdt/gdt.o ./build/gdt/gdt.asm.o \
-		./build/tasks/tss.o ./build/tasks/task.o ./build/tss/tss.asm.o \
+		./build/tasks/tss.o ./build/tasks/task.o ./build/tasks/process.o ./build/tss/tss.asm.o \
 		./build/idt/idt.asm.o ./build/idt/idt.o ./build/io/io.asm.o \
 		./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o \
 		$(ABI_RLIB) \

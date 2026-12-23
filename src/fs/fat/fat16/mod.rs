@@ -31,6 +31,7 @@ pub static mut fat16_fs: Filesystem = Filesystem {
     read: Some(fat16_read),
     seek: Some(fat16_seek),
     close: Some(fat16_close),
+    stat: Some(fat16_stat),
     name: [0; 20],
 };
 
@@ -509,6 +510,26 @@ pub unsafe extern "C" fn fat16_close(desc: *mut c_void) -> c_int {
     path::fat16_free_item(unsafe { (*file_desc).item });
     unsafe {
         kfree(desc);
+    }
+    0
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn fat16_stat(desc: *mut c_void, filesize: *mut u32) -> c_int {
+    if desc.is_null() || filesize.is_null() {
+        return -EINVARG;
+    }
+    let file_desc = desc.cast::<FatItemDescriptor>();
+    let item = unsafe { (*file_desc).item };
+    if item.is_null() || unsafe { (*item).item_type } != FAT_ITEM_TYPE_FILE {
+        return -EINVARG;
+    }
+    let entry = unsafe { (*item).data.item };
+    if entry.is_null() {
+        return -EINVARG;
+    }
+    unsafe {
+        *filesize = ptr::addr_of!((*entry).filesize).read_unaligned();
     }
     0
 }

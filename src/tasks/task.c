@@ -2,13 +2,14 @@
 
 #include "memory/heap/kheap.h"
 #include "memory/memory.h"
+#include "process.h"
 #include "status.h"
 
 static struct task *current_task;
 static struct task *task_head;
 static struct task *task_tail;
 
-static int task_init(struct task *task) {
+static int task_init(struct task *task, struct process *process) {
   memset(task, 0, sizeof(*task));
 
   task->page_directory = paging_new_4gb(
@@ -21,6 +22,7 @@ static int task_init(struct task *task) {
   task->registers.flags = 0x202;
   task->registers.ss = NACREOS_USER_DATA_SELECTOR;
   task->registers.esp = NACREOS_PROGRAM_VIRTUAL_STACK_ADDRESS_START;
+  task->process = process;
   return OK;
 }
 
@@ -33,12 +35,12 @@ struct task *task_get_next(void) {
   return current_task->next ? current_task->next : task_head;
 }
 
-struct task *task_new(void) {
+struct task *task_new(struct process *process) {
   struct task *task = kzalloc(sizeof(*task));
   if (!task)
     return 0;
 
-  if (task_init(task) < 0) {
+  if (task_init(task, process) < 0) {
     kfree(task);
     return 0;
   }

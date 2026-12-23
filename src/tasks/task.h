@@ -4,6 +4,8 @@
 #include "config.h"
 #include "memory/paging/paging.h"
 
+struct process;
+
 struct task_registers {
   uint32_t edi;
   uint32_t esi;
@@ -23,11 +25,12 @@ struct task_registers {
 struct task {
   struct paging_4gb_chunk *page_directory;
   struct task_registers registers;
+  struct process *process;
   struct task *next;
   struct task *prev;
 };
 
-struct task *task_new(void);
+struct task *task_new(struct process *process);
 struct task *task_current(void);
 struct task *task_get_next(void);
 int task_free(struct task *task);

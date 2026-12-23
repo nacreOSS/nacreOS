@@ -53,6 +53,7 @@ pub type FsReadFunction =
     Option<unsafe extern "C" fn(*mut Disk, *mut c_void, u32, u32, *mut c_char) -> c_int>;
 pub type FsSeekFunction = Option<unsafe extern "C" fn(*mut c_void, u32, FileSeekMode) -> c_int>;
 pub type FsCloseFunction = Option<unsafe extern "C" fn(*mut c_void) -> c_int>;
+pub type FsStatFunction = Option<unsafe extern "C" fn(*mut c_void, *mut u32) -> c_int>;
 
 #[repr(C)]
 pub struct Filesystem {
@@ -61,6 +62,7 @@ pub struct Filesystem {
     pub read: FsReadFunction,
     pub seek: FsSeekFunction,
     pub close: FsCloseFunction,
+    pub stat: FsStatFunction,
     pub name: [c_char; 20],
 }
 

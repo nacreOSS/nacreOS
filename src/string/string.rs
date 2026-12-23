@@ -69,6 +69,32 @@ pub unsafe extern "C" fn strcpy(dest: *mut c_char, src: *const c_char) -> *mut c
 }
 
 #[unsafe(no_mangle)]
+pub unsafe extern "C" fn strncpy(
+    dest: *mut c_char,
+    src: *const c_char,
+    count: usize,
+) -> *mut c_char {
+    if dest.is_null() || src.is_null() {
+        return dest;
+    }
+    if count == 0 {
+        return dest;
+    }
+
+    let mut index = 0;
+    while index + 1 < count {
+        let ch = unsafe { *src.add(index) };
+        if ch == 0 {
+            break;
+        }
+        unsafe { *dest.add(index) = ch };
+        index += 1;
+    }
+    unsafe { *dest.add(index) = 0 };
+    dest
+}
+
+#[unsafe(no_mangle)]
 pub unsafe extern "C" fn isdigit(ch: c_char) -> bool {
     (ch as u8).is_ascii_digit()
 }

@@ -161,6 +161,13 @@ int fseek(int fd, uint32_t offset, FILE_SEEK_MODE mode) {
   return desc->filesystem->seek(desc->private, offset, mode);
 }
 
+int fstat(int fd, struct file_stat *stat) {
+  struct file_descriptor *desc = file_get_descriptor(fd);
+  if (!desc || !stat || !desc->filesystem->stat)
+    return -EINVARG;
+  return desc->filesystem->stat(desc->private, &stat->filesize);
+}
+
 int fclose(int fd) {
   struct file_descriptor *desc = file_get_descriptor(fd);
   if (!desc)
