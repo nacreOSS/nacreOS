@@ -15,5 +15,6 @@ int test_streamer_impl(void);
 int test_paging_impl(void);
 int test_status_impl(void);
 int test_terminal_impl(void);
+int test_process_impl(void);
 
 #endif

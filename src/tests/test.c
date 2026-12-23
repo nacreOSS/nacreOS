@@ -75,6 +75,7 @@ WRAP(streamer)
 WRAP(paging)
 WRAP(status)
 WRAP(terminal)
+WRAP(process)
 
 int test_all(void) {
   reset_results();
@@ -88,6 +89,7 @@ int test_all(void) {
   test_streamer_impl();
   test_paging_impl();
   test_status_impl();
+  test_process_impl();
   // test_terminal_impl();
 
   print_results();

@@ -19,5 +19,29 @@ int test_paging_impl(void) {
                  table[1] == 0x12345678);
   test_check("paging: reject unaligned mapping",
              paging_set(directory, (void *)0x1001, 0) == -EINVARG);
+  test_check("paging: reject null mapping", paging_set(0, (void *)0x1000, 0) ==
+                                                 -EINVARG);
+  test_check("paging: align address",
+             paging_align_address((void *)0x1000) == (void *)0x1000 &&
+                 paging_align_address((void *)0x1001) == (void *)0x2000 &&
+                 paging_align_address((void *)0) == (void *)0);
+  test_check("paging: map and map_range",
+             paging_map(directory, (void *)0x2000, (void *)0x4000,
+                        PAGING_IS_PRESENT | PAGING_IS_WRITEABLE) == 0 &&
+                 table[2] ==
+                     (0x4000u | PAGING_IS_PRESENT | PAGING_IS_WRITEABLE) &&
+                 paging_map_range(directory, (void *)0x3000, (void *)0x5000,
+                                  2, PAGING_IS_PRESENT) == 0 &&
+                 table[3] == (0x5000u | PAGING_IS_PRESENT) &&
+                 table[4] == (0x6000u | PAGING_IS_PRESENT));
+  test_check("paging: reject invalid ranges",
+             paging_map_range(directory, (void *)0x3001, (void *)0x5000, 1,
+                              PAGING_IS_PRESENT) == -EINVARG &&
+                 paging_map_range(directory, (void *)0x3000, (void *)0x5000,
+                                  -1, PAGING_IS_PRESENT) == -EINVARG &&
+                 paging_map_to(directory, (void *)0x3000, (void *)0x5000,
+                               (void *)0x4fff, PAGING_IS_PRESENT) == -EINVARG &&
+                 paging_map_to(directory, (void *)0x3000, (void *)0x5000,
+                               (void *)0x3000, PAGING_IS_PRESENT) == -EINVARG);
   return test_failure_count() != before;
 }

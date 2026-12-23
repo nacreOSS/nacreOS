@@ -54,6 +54,12 @@ int test_file_impl(void) {
   test_check("file: reject empty read requests",
              fd > 0 && fread(contents, 0, 1, fd) == -EINVARG &&
                  fread(contents, 1, 0, fd) == -EINVARG);
+  struct file_stat stat = {0};
+  test_check("file: stat hello.txt",
+             fd > 0 && fstat(fd, &stat) == 0 && stat.filesize > 0);
+  test_check("file: reject invalid stat requests",
+             fstat(-1, &stat) == -EINVARG &&
+                 fstat(fd > 0 ? fd : -1, 0) == -EINVARG);
 
   if (fd > 0)
     test_check("file: close hello.txt", fclose(fd) == 0);
