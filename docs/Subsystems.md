@@ -4,13 +4,15 @@ This page records what the current code implements and the main limits to keep i
 
 ## Kernel and console
 
-`src/kernel.c` initializes VGA text output, the heap, filesystem, disk abstraction, IDT, and paging, then enables interrupts and runs the module test suites. The terminal writes to VGA text memory at `0xb8000`. It supports strings and newlines, and scrolls the visible rows up by one when output advances beyond the bottom of the screen.
+`src/kernel.c` initializes the console, heap, filesystem, disk abstraction, IDT, and paging, then enables interrupts and runs the module test suites. The console starts with VGA text output at `0xb8000`; the BIOS boot sector also attempts to select VBE mode `0x144` (1024×768×32) and records framebuffer metadata at physical address `0x500`. When that metadata is valid, the kernel switches console output to the Rust framebuffer renderer. If VBE setup fails, VGA text output remains active.
+
+The framebuffer renderer uses an embedded 8×16 VGA font, supports text, newlines, and scrolling, and draws XRGB8888 pixels using the firmware pitch. `console.h` exposes named `TERMINAL_COLOR_*` values for the classic 16-color console palette; the framebuffer mapping is defined in `framebuffer_terminal.h` and also includes nacre pearl, teal, and coral colors. The bundled font's license is in `src/terminal/DEFAULT8X16-LICENSE.md`.
 
 ## Rust string helpers
 
 `src/string/string.rs` is a `no_std` Rust module exporting C ABI `strlen`, `strnlen`, `strcmp`, `strncmp`, `isdigit`, and `todigit`. The terminal calls Rust's `strlen`; C callers use the declarations in `src/string/string.h`. These helpers operate on bytes, do not allocate, and do not assume UTF-8. The Rust module uses edition 2024.
 
-The values in `src/config.h` and `src/status.h` remain compile-time macros for C. Rust mirrors the shared sector size and error codes as constants in `src/abi/lib.rs`; keep those values in sync with the C headers.
+The shared C and Rust types and constants are declared in `src/abi/types.h` and `src/abi/lib.rs`. Rust modules import the shared ABI definitions from the `nacreos_abi` crate built by the Makefile. Keep mirrored values in sync when changing the ABI.
 
 ## Path parsing
 

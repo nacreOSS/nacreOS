@@ -33,3 +33,10 @@ Requires the `i686-elf` toolchain in `../cross/bin`, NASM, QEMU, and Rust with t
 ./build.sh cbr  # clean, build, then run
 ./build.sh cbd  # clean, build, then run with gdb attached
 ```
+
+Build options can be set as environment variables before the command:
+
+```sh
+VGA=1 ./build.sh cb             # force BIOS VGA text mode instead of trying VBE
+SKIP_TESTFILES=1 ./build.sh b   # do not mount the image or copy testfiles/hello.txt
+```
