@@ -10,7 +10,7 @@ This page records what the current code implements and the main limits to keep i
 
 `src/string/string.rs` is a `no_std` Rust module exporting C ABI `strlen`, `strnlen`, `strcmp`, `strncmp`, `isdigit`, and `todigit`. The terminal calls Rust's `strlen`; C callers use the declarations in `src/string/string.h`. These helpers operate on bytes, do not allocate, and do not assume UTF-8. The Rust module uses edition 2024.
 
-The values in `src/config.h` and `src/status.h` remain compile-time macros for C. `src/config.c` exports `NACREOS_SECTOR_SIZE_RS` from the sector-size macro, and `src/status.c` exports `_RS` status-code symbols for Rust to use without duplicating those values.
+The values in `src/config.h` and `src/status.h` remain compile-time macros for C. Rust mirrors the shared sector size and error codes as constants in `src/abi/lib.rs`; keep those values in sync with the C headers.
 
 ## Path parsing
 

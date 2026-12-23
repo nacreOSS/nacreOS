@@ -1,11 +1,7 @@
 #![no_std]
 
 use core::ffi::{c_char, c_int};
-
-// get c stuff
-unsafe extern "C" {
-    static EINVARG_RS: i32;
-}
+use nacreos_abi::EINVARG;
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn strlen(str: *const c_char) -> usize {
@@ -83,7 +79,7 @@ pub extern "C" fn todigit(c: c_char) -> c_int {
         if isdigit(c) {
             (c as u8 - b'0') as c_int
         } else {
-            -EINVARG_RS
+            -EINVARG
         }
     }
 }

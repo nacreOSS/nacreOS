@@ -3,26 +3,25 @@
 use core::ffi::{c_int, c_void};
 use core::mem::size_of;
 use core::ptr;
-use nacreos_abi::{Disk, DiskStream, FileMode, Filesystem, PathPart, FILE_MODE_READ};
+use nacreos_abi::{
+    Disk, DiskStream, EFSNOTUS, EINVARG, EIO, ENOMEM, ERDONLY, FILE_MODE_READ, FileMode,
+    Filesystem, PathPart,
+};
 
 mod path;
 mod types;
 use types::*;
 
 unsafe extern "C" {
+
     fn kzalloc(size: usize) -> *mut c_void;
     fn memset(ptr: *mut c_void, c: c_int, size: usize) -> *mut c_void;
     fn create_disk_stream(disk_id: c_int) -> *mut DiskStream;
     fn seek_disk_stream(stream: *mut DiskStream, pos: c_int) -> c_int;
     fn read_disk_stream(stream: *mut DiskStream, out: *mut c_void, total: c_int) -> c_int;
     fn close_disk_stream(stream: *mut DiskStream) -> c_int;
-    fn kfree(ptr: *mut c_void);
-    static EIO_RS: c_int;
-    static ENOMEM_RS: c_int;
-    static EINVARG_RS: c_int;
-    static EFSNOTUS_RS: c_int;
-    static ERDONLY_RS: c_int;
     fn strncmp(left: *const i8, right: *const i8, count: usize) -> c_int;
+    fn kfree(ptr: *mut c_void);
 }
 
 #[unsafe(no_mangle)]
@@ -49,7 +48,7 @@ pub extern "C" fn fat16_init() -> *mut Filesystem {
 
 fn fat16_init_fat_private(disk: *mut Disk, private: *mut FatPrivate) -> c_int {
     if disk.is_null() || private.is_null() {
-        return unsafe { -EINVARG_RS };
+        return -EINVARG;
     }
 
     unsafe {
@@ -62,7 +61,7 @@ fn fat16_init_fat_private(disk: *mut Disk, private: *mut FatPrivate) -> c_int {
             || (*private).fat_read_stream.is_null()
             || (*private).directory_stream.is_null()
         {
-            return -ENOMEM_RS;
+            return -ENOMEM;
         }
     }
 
@@ -95,11 +94,11 @@ fn fat16_get_total_items_for_directory(
 ) -> c_int {
     let directory_start_pos = match fat16_sector_to_absolute(disk, directory_start_sector) {
         Some(position) => position,
-        None => return unsafe { -EINVARG_RS },
+        None => return -EINVARG,
     };
 
     if stream.is_null() || unsafe { seek_disk_stream(stream, directory_start_pos) } != 0 {
-        return unsafe { -EIO_RS };
+        return -EIO;
     }
 
     let mut total_items = 0;
@@ -114,7 +113,7 @@ fn fat16_get_total_items_for_directory(
         };
 
         if result != 0 {
-            return unsafe { -EIO_RS };
+            return -EIO;
         }
 
         let first_name_byte = item[0];
@@ -136,7 +135,7 @@ fn fat16_get_root_directory(
     directory: *mut FatDirectory,
 ) -> c_int {
     if disk.is_null() || private.is_null() || directory.is_null() {
-        return unsafe { -EINVARG_RS };
+        return -EINVARG;
     }
 
     let (fat_copies, sectors_per_fat, reserved_sectors, root_entries) = unsafe {
@@ -156,17 +155,17 @@ fn fat16_get_root_directory(
 
     let root_dir_sector_pos = match root_dir_sector_pos {
         Some(position) => position,
-        None => return unsafe { -EIO_RS },
+        None => return -EIO,
     };
 
     let root_dir_size = match (root_entries as usize).checked_mul(size_of::<FatDirectoryItem>()) {
         Some(size) if size > 0 && size <= c_int::MAX as usize => size,
-        _ => return unsafe { -EIO_RS },
+        _ => return -EIO,
     };
 
     let sector_size = unsafe { (*disk).sector_size };
     if sector_size <= 0 {
-        return unsafe { -EIO_RS };
+        return -EIO;
     }
     let sector_size = sector_size as usize;
 
@@ -175,12 +174,12 @@ fn fat16_get_root_directory(
         .and_then(|size| size.checked_div(sector_size))
     {
         Some(count) => count,
-        None => return unsafe { -EIO_RS },
+        None => return -EIO,
     };
 
     let ending_sector_pos = match root_dir_sector_pos.checked_add(total_sectors as u32) {
         Some(position) if position <= c_int::MAX as u32 => position as c_int,
-        _ => return unsafe { -EIO_RS },
+        _ => return -EIO,
     };
 
     let stream = unsafe { (*private).directory_stream };
@@ -193,14 +192,14 @@ fn fat16_get_root_directory(
 
     let items = unsafe { kzalloc(root_dir_size) }.cast::<FatDirectoryItem>();
     if items.is_null() {
-        return unsafe { -ENOMEM_RS };
+        return -ENOMEM;
     }
 
     let directory_start_pos = match fat16_sector_to_absolute(disk, root_dir_sector_pos) {
         Some(position) => position,
         None => {
             unsafe { kfree(items.cast::<c_void>()) };
-            return unsafe { -EIO_RS };
+            return -EIO;
         }
     };
 
@@ -208,7 +207,7 @@ fn fat16_get_root_directory(
         || unsafe { read_disk_stream(stream, items.cast::<c_void>(), root_dir_size as c_int) } != 0
     {
         unsafe { kfree(items.cast::<c_void>()) };
-        return unsafe { -EIO_RS };
+        return -EIO;
     }
 
     unsafe {
@@ -248,12 +247,12 @@ fn fat16_free_private(disk: *mut Disk, private: *mut FatPrivate) {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fat16_resolve(disk: *mut Disk) -> c_int {
     if disk.is_null() {
-        return unsafe { -EINVARG_RS };
+        return -EINVARG;
     }
 
     let private = unsafe { kzalloc(size_of::<FatPrivate>()) }.cast::<FatPrivate>();
     if private.is_null() {
-        return unsafe { -ENOMEM_RS };
+        return -ENOMEM;
     }
 
     unsafe { (*disk).fs_private = private.cast::<c_void>() };
@@ -263,7 +262,7 @@ pub unsafe extern "C" fn fat16_resolve(disk: *mut Disk) -> c_int {
     if result == 0 {
         header_stream = unsafe { create_disk_stream((*disk).id) };
         if header_stream.is_null() {
-            result = unsafe { -ENOMEM_RS };
+            result = -ENOMEM;
         }
     }
 
@@ -276,7 +275,7 @@ pub unsafe extern "C" fn fat16_resolve(disk: *mut Disk) -> c_int {
             )
         };
         if result != 0 {
-            result = unsafe { -EIO_RS };
+            result = -EIO;
         }
     }
 
@@ -284,7 +283,7 @@ pub unsafe extern "C" fn fat16_resolve(disk: *mut Disk) -> c_int {
         let signature =
             unsafe { ptr::addr_of!((*private).header.shared.extended_header.signature).read() };
         if signature != NACREOS_FAT16_SIGNATURE {
-            result = unsafe { -EFSNOTUS_RS };
+            result = -EFSNOTUS;
         }
     }
 
@@ -312,16 +311,16 @@ pub unsafe extern "C" fn fat16_open(
     mode: FileMode,
 ) -> *mut c_void {
     if mode != FILE_MODE_READ {
-        return unsafe { (-(ERDONLY_RS)) as isize as *mut c_void };
+        return (-(ERDONLY)) as isize as *mut c_void;
     }
     let item = path::fat16_lookup_path(disk, path);
     if item.is_null() {
-        return unsafe { (-(EIO_RS)) as isize as *mut c_void };
+        return (-(EIO)) as isize as *mut c_void;
     }
     let descriptor = unsafe { kzalloc(size_of::<FatItemDescriptor>()) }.cast::<FatItemDescriptor>();
     if descriptor.is_null() {
         path::fat16_free_item(item);
-        return unsafe { (-(ENOMEM_RS)) as isize as *mut c_void };
+        return (-(ENOMEM)) as isize as *mut c_void;
     }
     unsafe {
         (*descriptor).item = item;
@@ -339,30 +338,30 @@ pub unsafe extern "C" fn fat16_read(
     out: *mut i8,
 ) -> c_int {
     if disk.is_null() || descriptor.is_null() || out.is_null() || size == 0 {
-        return unsafe { -EINVARG_RS };
+        return -EINVARG;
     }
     let desc = descriptor.cast::<FatItemDescriptor>();
     let item = unsafe { (*desc).item };
     if item.is_null() || unsafe { (*item).item_type } != FAT_ITEM_TYPE_FILE {
-        return unsafe { -EINVARG_RS };
+        return -EINVARG;
     }
     let entry = unsafe { (*item).data.item };
     let file_size = unsafe { ptr::addr_of!((*entry).filesize).read_unaligned() };
     let private = unsafe { (*disk).fs_private.cast::<FatPrivate>() };
     if private.is_null() {
-        return unsafe { -EINVARG_RS };
+        return -EINVARG;
     }
     let cluster_size = unsafe { (*disk).sector_size as u32 }
         .checked_mul(unsafe { (*private).header.primary_header.sectors_per_cluster as u32 })
         .unwrap_or(0);
     if cluster_size == 0 {
-        return unsafe { -EIO_RS };
+        return -EIO;
     }
     let mut completed = 0u32;
     while completed < nmemb {
         let offset = unsafe { (*desc).pos };
         let Some(end) = offset.checked_add(size) else {
-            return unsafe { -EIO_RS };
+            return -EIO;
         };
         if end > file_size {
             break;
@@ -397,7 +396,7 @@ pub unsafe extern "C" fn fat16_read(
             }
         }
         if !valid {
-            return unsafe { -EIO_RS };
+            return -EIO;
         }
         let first_data = unsafe { (*private).root_directory.ending_sector_pos as u32 };
         let sector =
@@ -405,14 +404,14 @@ pub unsafe extern "C" fn fat16_read(
                 (*private).header.primary_header.sectors_per_cluster as u32
             })) {
                 Some(v) => v,
-                None => return unsafe { -EIO_RS },
+                None => return -EIO,
             };
         let absolute = match sector
             .checked_mul(unsafe { (*disk).sector_size as u32 })
             .and_then(|p| p.checked_add(offset.checked_rem(cluster_size).unwrap_or(0)))
         {
             Some(v) if v <= c_int::MAX as u32 => v as c_int,
-            _ => return unsafe { -EIO_RS },
+            _ => return -EIO,
         };
         let chunk = core::cmp::min(
             size,
@@ -428,7 +427,7 @@ pub unsafe extern "C" fn fat16_read(
                 )
             } != 0
         {
-            return unsafe { -EIO_RS };
+            return -EIO;
         }
         let mut copied = chunk;
         while copied < size {
@@ -443,11 +442,11 @@ pub unsafe extern "C" fn fat16_read(
                 if unsafe { seek_disk_stream(fs, pos as c_int) } != 0
                     || unsafe { read_disk_stream(fs, bytes.as_mut_ptr().cast(), 2) } != 0
                 {
-                    return unsafe { -EIO_RS };
+                    return -EIO;
                 }
                 next_cluster = u16::from_le_bytes(bytes) as u32;
                 if !(2..0xfff0).contains(&next_cluster) {
-                    return unsafe { -EIO_RS };
+                    return -EIO;
                 }
             }
             let sec = first_data
@@ -468,7 +467,7 @@ pub unsafe extern "C" fn fat16_read(
                     )
                 } != 0
             {
-                return unsafe { -EIO_RS };
+                return -EIO;
             }
             copied += take;
         }
@@ -483,7 +482,7 @@ pub unsafe extern "C" fn fat16_read(
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fat16_seek(desc: *mut c_void, offset: u32, mode: u32) -> c_int {
     if desc.is_null() {
-        return unsafe { -EINVARG_RS };
+        return -EINVARG;
     }
     let file_desc = desc.cast::<FatItemDescriptor>();
     let current = unsafe { (*file_desc).pos };
@@ -491,9 +490,9 @@ pub unsafe extern "C" fn fat16_seek(desc: *mut c_void, offset: u32, mode: u32) -
         0 => offset,
         1 => match current.checked_add(offset) {
             Some(v) => v,
-            None => return unsafe { -EIO_RS },
+            None => return -EIO,
         },
-        _ => return unsafe { -EIO_RS },
+        _ => return -EIO,
     };
     unsafe {
         (*file_desc).pos = target;
@@ -504,7 +503,7 @@ pub unsafe extern "C" fn fat16_seek(desc: *mut c_void, offset: u32, mode: u32) -
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fat16_close(desc: *mut c_void) -> c_int {
     if desc.is_null() {
-        return unsafe { -EINVARG_RS };
+        return -EINVARG;
     }
     let file_desc = desc.cast::<FatItemDescriptor>();
     path::fat16_free_item(unsafe { (*file_desc).item });

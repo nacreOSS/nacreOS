@@ -4,6 +4,13 @@
 // types.h. Keep both sides in sync when changing the shared ABI.
 use core::ffi::{c_char, c_int, c_void};
 
+pub const EIO: c_int = 1;
+pub const EINVARG: c_int = 2;
+pub const ENOMEM: c_int = 3;
+pub const EFSNOTUS: c_int = 5;
+pub const ERDONLY: c_int = 5;
+pub const NACREOS_SECTOR_SIZE: u32 = 512;
+
 pub type NacreosDiskType = u32;
 pub const NACREOS_DISK_TYPE_REAL: NacreosDiskType = 0;
 
@@ -42,7 +49,8 @@ pub struct Disk {
 pub type FsOpenFunction =
     Option<unsafe extern "C" fn(*mut Disk, *mut PathPart, FileMode) -> *mut c_void>;
 pub type FsResolveFunction = Option<unsafe extern "C" fn(*mut Disk) -> c_int>;
-pub type FsReadFunction = Option<unsafe extern "C" fn(*mut Disk, *mut c_void, u32, u32, *mut c_char) -> c_int>;
+pub type FsReadFunction =
+    Option<unsafe extern "C" fn(*mut Disk, *mut c_void, u32, u32, *mut c_char) -> c_int>;
 pub type FsSeekFunction = Option<unsafe extern "C" fn(*mut c_void, u32, FileSeekMode) -> c_int>;
 pub type FsCloseFunction = Option<unsafe extern "C" fn(*mut c_void) -> c_int>;
 

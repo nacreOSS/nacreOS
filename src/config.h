@@ -22,8 +22,4 @@
 #define NACREOS_MAX_FILE_DESCRIPTORS 512  
 
 
-/// Constant exporting for rust ///
-#include <stdint.h>
-extern const uint32_t NACREOS_SECTOR_SIZE_RS;
-
 #endif

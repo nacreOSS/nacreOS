@@ -1,7 +1,7 @@
 GCC ?= i686-elf-gcc
 GDB ?= gdb
 QEMU ?= qemu-system-i386
-FILES = ./build/kernel.asm.o ./build/kernel.o ./build/config.o ./build/status.o ./build/string/string.o ./build/terminal/terminal.o ./build/tests/test.o $(patsubst src/tests/test_%.c,build/tests/test_%.o,$(wildcard src/tests/test_*.c)) ./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o ./build/io/io.asm.o ./build/memory/heap/heap.o ./build/memory/heap/kheap.o ./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o ./build/disk/disk.o ./build/disk/streamer.o
+FILES = ./build/kernel.asm.o ./build/kernel.o ./build/string/string.o ./build/terminal/terminal.o ./build/tests/test.o $(patsubst src/tests/test_%.c,build/tests/test_%.o,$(wildcard src/tests/test_*.c)) ./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o ./build/io/io.asm.o ./build/memory/heap/heap.o ./build/memory/heap/kheap.o ./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o ./build/disk/disk.o ./build/disk/streamer.o
 GCC_INCLUDES = -I./src
 GCC_COMMON_FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign-loops -fstrength-reduce -fomit-frame-pointer -finline-functions -Wno-unused-function -fno-builtin -Werror -Wno-unused-label -Wno-cpp -Wno-unused-parameter -nostdlib -nostartfiles -nodefaultlibs -Wall -O0 
 
@@ -58,18 +58,12 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 	mkdir -p ./build/fs/fat
 	$(RUSTC) $(RUST_COMMON_FLAGS) $(ABI_EXTERN) -C debug-assertions=off -C opt-level=0 \
 		-o ./build/fs/fat/fat16.o ./src/fs/fat/fat16/mod.rs
-./build/config.o: ./src/config.c ./src/config.h
-	mkdir -p ./build
-	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/config.c -o ./build/config.o
-./build/status.o: ./src/status.c ./src/status.h
-	mkdir -p ./build
-	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/status.c -o ./build/status.o
 ./build/terminal/terminal.o: ./src/terminal/terminal.c ./src/terminal/terminal.h ./src/string/string.h
 	mkdir -p ./build/terminal
 	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/terminal/terminal.c -o ./build/terminal/terminal.o
-./build/string/string.o: ./src/string/string.rs
+./build/string/string.o: ./src/string/string.rs $(ABI_RLIB)
 	mkdir -p ./build/string
-	$(RUSTC) $(RUST_COMMON_FLAGS) -C opt-level=0 \
+	$(RUSTC) $(RUST_COMMON_FLAGS) $(ABI_EXTERN) -C opt-level=0 \
 		-o ./build/string/string.o ./src/string/string.rs
 ./build/idt/idt.asm.o: ./src/idt/idt.asm
 	mkdir -p ./bin ./build/idt
@@ -98,14 +92,14 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 ./build/disk/disk.o: ./src/disk/disk.c ./src/disk/disk.h ./src/config.h ./src/abi/types.h
 	mkdir -p ./build/disk
 	$(GCC) $(GCC_INCLUDES) -I./src/disk $(GCC_COMMON_FLAGS) -std=gnu99 -c ./src/disk/disk.c -o ./build/disk/disk.o
-./build/disk/streamer.o: ./src/disk/streamer.rs ./src/disk/streamer.h ./src/config.h ./src/status.h $(ABI_RLIB)
+./build/disk/streamer.o: ./src/disk/streamer.rs ./src/disk/streamer.h $(ABI_RLIB)
 	mkdir -p ./build/disk
 	$(RUSTC) $(RUST_COMMON_FLAGS) $(ABI_EXTERN) -C debug-assertions=off -C opt-level=0 \
 		-o ./build/disk/streamer.o ./src/disk/streamer.rs
 
 clean:
 	rm -f ./bin/boot.bin ./bin/kernel.bin ./bin/os.bin \
-		./build/kernel.asm.o ./build/kernel.o ./build/config.o ./build/status.o ./build/terminal/terminal.o ./build/string/string.o ./build/kernelfull.o \
+		./build/kernel.asm.o ./build/kernel.o ./build/terminal/terminal.o ./build/string/string.o ./build/kernelfull.o \
 		./build/idt/idt.asm.o ./build/idt/idt.o ./build/io/io.asm.o \
 		./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o \
 		$(ABI_RLIB) \

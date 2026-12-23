@@ -9,14 +9,4 @@
 #define EFSNOTUS 5
 #define ERDONLY 5
 
-/// Constant exporting for rust ///
-#include <stdint.h>
-extern const int32_t OK_RS;
-extern const int32_t EIO_RS;
-extern const int32_t EINVARG_RS;
-extern const int32_t ENOMEM_RS;
-extern const int32_t EBADPATH_RS;
-extern const int32_t EFSNOTUS_RS;
-extern const int32_t ERDONLY_RS;
-
 #endif

@@ -1,4 +1,5 @@
 use super::*;
+use core::ptr::NonNull;
 
 pub(super) fn fat16_directory_item_cluster(item: *const FatDirectoryItem) -> u32 {
     unsafe {
@@ -8,13 +9,14 @@ pub(super) fn fat16_directory_item_cluster(item: *const FatDirectoryItem) -> u32
 }
 
 fn fat16_item_name_matches(item: *const FatDirectoryItem, name: *const i8) -> bool {
-    if item.is_null() || name.is_null() {
+    let (Some(item), Some(name)) = (NonNull::new(item.cast_mut()), NonNull::new(name.cast_mut()))
+    else {
         return false;
-    }
+    };
     let mut expected = [0u8; 13];
     let mut used = 0usize;
     unsafe {
-        let value = ptr::read_unaligned(item);
+        let value = ptr::read_unaligned(item.as_ptr());
         for byte in value.filename {
             if byte == 0 || byte == b' ' {
                 break;
@@ -35,8 +37,8 @@ fn fat16_item_name_matches(item: *const FatDirectoryItem, name: *const i8) -> bo
         }
         let mut actual = [0i8; 14];
         let mut n = 0;
-        while n < 13 && *name.add(n) != 0 {
-            *actual.as_mut_ptr().add(n) = (*name.add(n) as u8).to_ascii_uppercase() as i8;
+        while n < 13 && *name.as_ptr().add(n) != 0 {
+            *actual.as_mut_ptr().add(n) = (*name.as_ptr().add(n) as u8).to_ascii_uppercase() as i8;
             n += 1;
         }
         *actual.as_mut_ptr().add(n) = 0;
@@ -155,32 +157,32 @@ pub(super) fn fat16_free_item(item: *mut FatItem) {
 }
 
 fn fat16_make_item(disk: *mut Disk, entry: *const FatDirectoryItem) -> *mut FatItem {
-    let result = unsafe { kzalloc(size_of::<FatItem>()) }.cast::<FatItem>();
-    if result.is_null() {
-        return result;
-    }
+    let Some(result) = NonNull::new(unsafe { kzalloc(size_of::<FatItem>()) }.cast::<FatItem>())
+    else {
+        return ptr::null_mut();
+    };
     let attrs = unsafe { ptr::addr_of!((*entry).attribute).read() };
     unsafe {
         if attrs & FAT_FILE_SUBDIRECTORY != 0 {
             let dir = fat16_load_directory(disk, entry);
             if dir.is_null() {
-                kfree(result.cast());
+                kfree(result.as_ptr().cast());
                 return ptr::null_mut();
             }
-            (*result).data.directory = dir;
-            (*result).item_type = FAT_ITEM_TYPE_DIRECTORY;
+            (*result.as_ptr()).data.directory = dir;
+            (*result.as_ptr()).item_type = FAT_ITEM_TYPE_DIRECTORY;
         } else {
             let copy = kzalloc(size_of::<FatDirectoryItem>()).cast::<FatDirectoryItem>();
             if copy.is_null() {
-                kfree(result.cast());
+                kfree(result.as_ptr().cast());
                 return ptr::null_mut();
             }
             ptr::copy_nonoverlapping(entry, copy, 1);
-            (*result).data.item = copy;
-            (*result).item_type = FAT_ITEM_TYPE_FILE;
+            (*result.as_ptr()).data.item = copy;
+            (*result.as_ptr()).item_type = FAT_ITEM_TYPE_FILE;
         }
     }
-    result
+    result.as_ptr()
 }
 
 pub(super) fn fat16_lookup_path(disk: *mut Disk, path: *mut PathPart) -> *mut FatItem {
