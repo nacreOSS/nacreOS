@@ -18,6 +18,7 @@ void kernel_panic(const char *message) {
 /// Kernel ///
 void kernel_main() {
   terminal_initialize();
+  gdt_init();
 
   // The bootloader may have selected VBE before entering protected mode.
   if (vbe_init() == 0) {

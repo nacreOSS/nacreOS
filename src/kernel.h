@@ -6,4 +6,5 @@
 
 void kernel_main();
 void kernel_panic(const char *message);
+void gdt_init();
 #endif
