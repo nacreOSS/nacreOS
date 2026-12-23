@@ -6,6 +6,7 @@
 #include "memory/paging/paging.h"
 #include "terminal/console.h"
 #include "terminal/framebuffer_terminal.h"
+#include "tasks/tss.h"
 #include "tests/test.h"
 
 static struct paging_4gb_chunk *kernel_chunk = 0;
@@ -18,7 +19,8 @@ void kernel_panic(const char *message) {
 /// Kernel ///
 void kernel_main() {
   terminal_initialize();
-  gdt_init();
+  tss_init(0x600000, 0x10);
+  gdt_init(tss_base(), tss_limit());
 
   // The bootloader may have selected VBE before entering protected mode.
   if (vbe_init() == 0) {

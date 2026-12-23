@@ -3,7 +3,7 @@ GDB ?= gdb
 QEMU ?= qemu-system-i386
 VGA ?= 0
 SKIP_TESTFILES ?= 0
-FILES = ./build/kernel.asm.o ./build/kernel.o ./build/gdt/gdt.o ./build/gdt/gdt.asm.o ./build/string/string.o ./build/terminal/console.o ./build/terminal/framebuffer_terminal.o ./build/tests/test.o $(patsubst src/tests/test_%.c,build/tests/test_%.o,$(wildcard src/tests/test_*.c)) ./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o ./build/io/io.asm.o ./build/memory/heap/heap.o ./build/memory/heap/kheap.o ./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o ./build/disk/disk.o ./build/disk/streamer.o
+FILES = ./build/kernel.asm.o ./build/kernel.o ./build/gdt/gdt.o ./build/gdt/gdt.asm.o ./build/tasks/tss.o ./build/string/string.o ./build/terminal/console.o ./build/terminal/framebuffer_terminal.o ./build/tests/test.o $(patsubst src/tests/test_%.c,build/tests/test_%.o,$(wildcard src/tests/test_*.c)) ./build/fs/pathparser.o ./build/fs/file.o ./build/fs/fat/fat16.o ./build/idt/idt.asm.o ./build/idt/idt.o ./build/memory/memory.o ./build/tss/tss.asm.o ./build/io/io.asm.o ./build/memory/heap/heap.o ./build/memory/heap/kheap.o ./build/memory/paging/paging.o ./build/memory/paging/paging.asm.o ./build/disk/disk.o ./build/disk/streamer.o
 GCC_INCLUDES = -I./src
 GCC_COMMON_FLAGS = -g -ffreestanding -falign-jumps -falign-functions -falign-labels -falign-loops -fstrength-reduce -fomit-frame-pointer -finline-functions -Wno-unused-function -fno-builtin -Werror -Wno-unused-label -Wno-cpp -Wno-unused-parameter -nostdlib -nostartfiles -nodefaultlibs -Wall -O0 
 
@@ -43,7 +43,7 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 ./build/kernel.asm.o: ./src/kernel.asm
 	mkdir -p ./bin ./build
 	nasm -f elf -g ./src/kernel.asm -o ./build/kernel.asm.o
-./build/kernel.o: ./src/kernel.c ./src/kernel.h ./src/terminal/console.h ./src/terminal/framebuffer_terminal.h ./src/memory/paging/paging.h
+./build/kernel.o: ./src/kernel.c ./src/kernel.h ./src/tasks/tss.h ./src/terminal/console.h ./src/terminal/framebuffer_terminal.h ./src/memory/paging/paging.h
 	mkdir -p ./build
 	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/kernel.c -o ./build/kernel.o
 ./build/gdt/gdt.o: ./src/gdt/gdt.rs
@@ -53,6 +53,10 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 ./build/gdt/gdt.asm.o: ./src/gdt/gdt.asm
 	mkdir -p ./build/gdt
 	nasm -f elf -g ./src/gdt/gdt.asm -o ./build/gdt/gdt.asm.o
+./build/tasks/tss.o: ./src/tasks/tss.rs
+	mkdir -p ./build/tasks
+	$(RUSTC) $(RUST_COMMON_FLAGS) -C debug-assertions=off -C opt-level=0 \
+		-o ./build/tasks/tss.o ./src/tasks/tss.rs
 ./build/tests/test.o: ./src/tests/test.c ./src/tests/test.h
 	mkdir -p ./build/tests
 	$(GCC) $(GCC_INCLUDES) $(GCC_COMMON_FLAGS) -c ./src/tests/test.c -o ./build/tests/test.o
@@ -82,6 +86,9 @@ $(ABI_RLIB): ./src/abi/lib.rs ./src/abi/types.h
 ./build/idt/idt.asm.o: ./src/idt/idt.asm
 	mkdir -p ./bin ./build/idt
 	nasm -f elf -g ./src/idt/idt.asm -o ./build/idt/idt.asm.o
+./build/tss/tss.asm.o: ./src/tasks/tss.asm
+	mkdir -p ./bin ./build/tss
+	nasm -f elf -g ./src/tasks/tss.asm -o ./build/tss/tss.asm.o
 ./build/idt/idt.o: ./src/idt/idt.c ./src/idt/idt.h ./src/config.h ./src/terminal/console.h ./src/memory/memory.h
 	mkdir -p ./build/idt
 	$(GCC) $(GCC_INCLUDES) -I./src/idt $(GCC_COMMON_FLAGS) -c ./src/idt/idt.c -o ./build/idt/idt.o
