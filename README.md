@@ -2,7 +2,7 @@
 nacreOS
 </h1>
 <p align="center">
-A small x86 hobby operating system built from the ground up.
+A small 32 bit operating system built from the ground up.
 nacreOS currently boots through BIOS into 32-bit protected mode and brings up a C kernel with VGA text output,
 interrupt handling, a kernel heap, paging, a read-only FAT16 filesystem, and task/process loading foundations.
 Task scheduling and userspace program execution remain future work.
