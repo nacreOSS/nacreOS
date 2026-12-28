@@ -13,7 +13,7 @@ static int task_init(struct task *task, struct process *process) {
   memset(task, 0, sizeof(*task));
 
   task->page_directory = paging_new_4gb(
-      PAGING_IS_PRESENT | PAGING_IS_WRITEABLE | PAGING_ACCESS_FROM_ALL);
+      PAGING_IS_PRESENT | PAGING_IS_WRITEABLE | 0);
   if (!task->page_directory)
     return -ENOMEM;
 
@@ -80,5 +80,15 @@ int task_free(struct task *task) {
   task_list_remove(task);
   paging_free_4gb(task->page_directory);
   kfree(task);
+  return OK;
+}
+
+// Make this the running task and load its address space.
+int task_switch(struct task *task) {
+  if (!task)
+    return -EINVARG;
+
+  current_task = task;
+  paging_switch(task->page_directory->directory_entry);
   return OK;
 }

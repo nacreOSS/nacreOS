@@ -33,6 +33,10 @@ struct task {
 struct task *task_new(struct process *process);
 struct task *task_current(void);
 struct task *task_get_next(void);
+int task_switch(struct task *task);
 int task_free(struct task *task);
+
+// Defined in task.asm: loads the registers and enters Ring 3. Never returns.
+void task_enter_user(const struct task_registers *registers);
 
 #endif

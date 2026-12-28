@@ -2,15 +2,64 @@
 #include "config.h"
 #include "io/io.h"
 #include "memory/memory.h"
+#include "tasks/process.h"
+#include "tasks/task.h"
 #include "terminal/console.h"
 #include <stdint.h>
+
+#define SYSCALL_VECTOR 0x80
+#define SYSCALL_PRINT 1
+#define SYSCALL_MAX_TEXT 128
 
 extern void idt_load(struct idtr_desc *ptr);
 extern void int21h();
 extern void no_interrupt();
 extern void irq_master();
 extern void irq_slave();
+extern void int80h();
 extern void exception_halt();
+
+// Matches the stack built by int80h in idt.asm
+struct syscall_frame {
+  uint32_t edi, esi, ebp, old_esp, ebx, edx, ecx, eax;
+  uint32_t gs, fs, es, ds;
+  uint32_t eip, cs, eflags, user_esp, ss;
+};
+
+// Print a string from the program. Never trust a pointer from Ring 3:
+// only bytes inside the program's own binary are read.
+static int syscall_print(uint32_t address) {
+  struct task *task = task_current();
+  if (!task)
+    return -1;
+
+  uint32_t start = NACREOS_PROGRAM_VIRTUAL_ADDRESS;
+  uint32_t end = start + task->process->size;
+  char text[SYSCALL_MAX_TEXT];
+
+  for (int i = 0; i < SYSCALL_MAX_TEXT; i++) {
+    if (address < start || address >= end)
+      return -1;
+
+    text[i] = *(const char *)address++;
+    if (!text[i]) {
+      terminal_println(text, TERMINAL_COLOR_WHITE);
+      return 0;
+    }
+  }
+  return -1; // too long
+}
+
+// EAX holds the call number, EBX the argument; the result goes back in EAX
+void syscall_handler(struct syscall_frame *frame) {
+  switch (frame->eax) {
+  case SYSCALL_PRINT:
+    frame->eax = (uint32_t)syscall_print(frame->ebx);
+    break;
+  default:
+    frame->eax = (uint32_t)-1;
+  }
+}
 
 void int21h_handler() {
   terminal_println("Keyboard pressed!", TERMINAL_COLOR_WHITE);
@@ -54,6 +103,10 @@ void idt_init() {
     idt_set(i, irq_slave);
 
   idt_set(0x21, int21h);
+
+  // Ring 3 is allowed to call this one gate
+  idt_set(SYSCALL_VECTOR, int80h);
+  idt_descriptors[SYSCALL_VECTOR].type_attr = 0xee;
 
   // call to asm to load idt
   idt_load(&idtr_descriptor);

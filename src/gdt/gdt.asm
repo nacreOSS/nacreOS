@@ -11,6 +11,16 @@ gdt_load:
     dec ax
     mov [gdt_descriptor], ax
     lgdt [gdt_descriptor]
+
+    ; refresh the cached descriptors from the new table
+    mov ax, 0x10
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+    mov ss, ax
+    jmp 0x08:.reload_cs     ; only a far transfer reloads CS
+.reload_cs:
     ret
 
 section .data

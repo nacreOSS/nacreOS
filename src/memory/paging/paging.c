@@ -104,6 +104,10 @@ int paging_set(uint32_t *directory, void *virt, uint32_t val) {
   uint32_t *table = (uint32_t *)(entry & 0xfffff000);
   table[table_index] = val;
 
+  // Ring 3 needs the user bit in the directory entry as well as the table entry
+  if (val & PAGING_ACCESS_FROM_ALL)
+    directory[dir_index] |= PAGING_ACCESS_FROM_ALL;
+
 out:
   return res;
 }

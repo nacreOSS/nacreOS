@@ -1,6 +1,7 @@
 #![no_std]
 
 const GDT_ENTRIES: usize = 6;
+const TSS_INDEX: usize = 5; // selector 0x28
 
 #[repr(transparent)]
 #[derive(Clone, Copy)]
@@ -27,18 +28,22 @@ impl GdtEntry {
         entry[7] = (base >> 24) as u8;
         Self(entry)
     }
+
+    /// Available 32-bit TSS: present, DPL 0, byte granularity.
+    const fn tss(base: u32, limit: u32) -> Self {
+        let mut entry = Self::new(base, limit, 0x89);
+        entry.0[6] &= 0x0F; // the D/B flag must be clear for a TSS
+        entry
+    }
 }
 
 static mut GDT: [GdtEntry; GDT_ENTRIES] = [
     GdtEntry::NULL,
-    GdtEntry::new(0x0, 0xFFFF_FFFF, 0x9A),
-    GdtEntry::new(0x0, 0xFFFF_FFFF, 0x92),
-    GdtEntry::new(0x0, 0xFFFF_FFFF, 0xf8),
-    GdtEntry::new(0x0, 0xFFFF_FFFF, 0xf2),
-    GdtEntry::NULL, // Reserved for the TSS descriptor until its slots are added.
-                    // GdtEntry::new( , ,0xE9),
-
-                    // {.base = (uint32_t)&tss, .limit=sizeof(tss), .type = 0xE9}      // TSS Segment
+    GdtEntry::new(0x0, 0xFFFF_FFFF, 0x9A), // 0x08 kernel code
+    GdtEntry::new(0x0, 0xFFFF_FFFF, 0x92), // 0x10 kernel data
+    GdtEntry::new(0x0, 0xFFFF_FFFF, 0xFA), // 0x1B user code
+    GdtEntry::new(0x0, 0xFFFF_FFFF, 0xF2), // 0x23 user data
+    GdtEntry::NULL,                        // 0x28 TSS, filled in by gdt_init
 ];
 
 unsafe extern "C" {
@@ -47,9 +52,9 @@ unsafe extern "C" {
 
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn gdt_init(tss_base: u32, tss_limit: u32) {
-    // Keep these inputs at the GDT boundary so the TSS descriptor can be
-    // added here when its slots are enabled.
-    let _ = (tss_base, tss_limit);
     let size = core::mem::size_of::<[GdtEntry; GDT_ENTRIES]>() as u16;
-    unsafe { gdt_load(core::ptr::addr_of!(GDT) as u32, size) };
+    unsafe {
+        (*core::ptr::addr_of_mut!(GDT))[TSS_INDEX] = GdtEntry::tss(tss_base, tss_limit);
+        gdt_load(core::ptr::addr_of!(GDT) as u32, size);
+    }
 }

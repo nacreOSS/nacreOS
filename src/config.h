@@ -4,6 +4,7 @@
 #define NACREOS_TOTAL_INTERRUPTS 512
 #define KERNEL_DATA_SELECTOR 0x10
 #define KERNEL_CODE_SELECTOR 0x08
+#define KERNEL_TSS_SELECTOR 0x28
 
 /// Heap Stuff ///
 // 100MB heap size
