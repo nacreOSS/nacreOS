@@ -29,7 +29,8 @@ Task scheduling and userspace program execution remain future work.
 - [x] FAT16 filesystem driver supports mounting, path lookup, and read-only file access through the file API.
 - [x] File metadata API reports file sizes through the filesystem driver's stat callback.
 - [x] Task structures hold a page directory, initial user-mode register state, and task-list links.
-- [x] Process loader reads a binary through the file API, allocates a stack, and maps both into a task address space; scheduling and execution are not implemented yet.
+- [x] Process loader reads a binary through the file API, allocates a stack, and maps both into a task address space;
+- [ ] Implement scheduling and task execution.
 
 ## Build and run
 
