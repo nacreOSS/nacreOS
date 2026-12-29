@@ -33,6 +33,9 @@ Work in small slices and check off an item only once its behavior has been verif
 ## 5. Add timer interrupts and task switching
 
 - [x] Remap and initialize the PIC and acknowledge IRQs.
+- [x] Install kernel/user GDT segments and a TSS for Ring 0 stack switching.
+- [x] Create task address spaces and enter the first process in Ring 3.
+- [x] Add syscall gate `0x80` and a bounded print syscall for the initial user program.
 - [ ] Program the PIT to a documented tick rate and add a timer handler.
 - [ ] Add task structures, dedicated kernel stacks, cooperative switching, and a simple round-robin scheduler.
 - [ ] Add preemption only after cooperative switching is stable; document synchronization rules for interrupt context.

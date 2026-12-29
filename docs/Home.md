@@ -1,6 +1,6 @@
 # NacreOS
 
-NacreOS is a small x86 hobby operating system built from the ground up. It currently boots through BIOS into 32-bit protected mode and initializes a freestanding C kernel with VGA output, a kernel heap, disk reads, interrupt handling, and paging.
+NacreOS is a small x86 hobby operating system built from the ground up. It currently boots through BIOS into 32-bit protected mode and initializes a freestanding C kernel with VGA or framebuffer output, a kernel heap, disk reads, interrupt handling, paging, FAT16 file access, and an initial Ring 3 process.
 
 ## Wiki pages
 
